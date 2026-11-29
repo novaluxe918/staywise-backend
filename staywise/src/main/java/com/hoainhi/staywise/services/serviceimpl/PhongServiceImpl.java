@@ -36,6 +36,12 @@ public class PhongServiceImpl implements PhongService {
     private HomeStayRepository homeStayRepository;
 
     @Autowired
+    private TienIchPhongRepository tienIchPhongRepository;
+
+    @Autowired
+    private TienIchRepository tienIchRepository;
+
+    @Autowired
     private LoaiGiuongRepository loaiGiuongRepository;
 
     @Autowired
@@ -155,30 +161,136 @@ public class PhongServiceImpl implements PhongService {
 
 
     @Override
-
     public void xoa(Long id) {
         Phong phong = phongRepository.findById(id).orElseThrow(() -> new RuntimeException("Khong tim thay phong"));
         phong.setTrangThaiPhong(TrangThaiPhong.DA_XOA);
         phongRepository.save(phong);
     }
 
+    private void luuDanhSachGiuong(
+            Phong phong,
+            List<ChiTietGiuongDTO> danhSachGiuong) {
 
+        if (danhSachGiuong == null) {
+            return;
+        }
 
+        if (phong.getChiTietGiuongs() == null) {
+            phong.setChiTietGiuongs(new ArrayList<>());
+        }
+
+        // Xóa danh sách giường cũ
+        phong.getChiTietGiuongs().clear();
+
+        for (ChiTietGiuongDTO item : danhSachGiuong) {
+
+            LoaiGiuong loaiGiuong = loaiGiuongRepository
+                    .findById(item.getMaLoaiGiuong())
+                    .orElseThrow(() ->
+                            new RuntimeException("Không tìm thấy loại giường!"));
+
+            ChiTietGiuong chiTiet = new ChiTietGiuong();
+
+            chiTiet.setPhong(phong);
+            chiTiet.setLoaiGiuong(loaiGiuong);
+            chiTiet.setSoLuong(item.getSoLuong());
+
+            phong.getChiTietGiuongs().add(chiTiet);
+        }
+    }
+
+    private void luuTienIchPhong(
+            Phong phong,
+            List<Long> danhSachMaTienIch) {
+
+        if (danhSachMaTienIch == null) {
+            return;
+        }
+
+        // Xóa tiện nghi phòng cũ
+        tienIchPhongRepository.deleteByPhong_Id(phong.getId());
+
+        // Loại bỏ ID trùng nhau
+        List<Long> ids = danhSachMaTienIch.stream()
+                .distinct()
+                .toList();
+
+        // Lấy tiện ích từ database
+        List<TienIch> danhSachTienIch =
+                tienIchRepository.findAllById(ids);
+
+        if (danhSachTienIch.size() != ids.size()) {
+            throw new RuntimeException("Có tiện ích không tồn tại!");
+        }
+
+        List<TienIchPhong> danhSachLuu = new ArrayList<>();
+
+        for (TienIch tienIch : danhSachTienIch) {
+
+            if (tienIch.getTheLoaiTienIch() == null
+                    || tienIch.getTheLoaiTienIch().getTenTheLoai() == null
+                    || !"Tiện nghi phòng".equalsIgnoreCase(
+                    tienIch.getTheLoaiTienIch()
+                            .getTenTheLoai().trim())) {
+
+                throw new RuntimeException(
+                        "Chỉ được chọn tiện ích thuộc loại Tiện nghi phòng!");
+            }
+
+            TienIchPhong item = new TienIchPhong();
+
+            item.setPhong(phong);
+            item.setTienIch(tienIch);
+
+            danhSachLuu.add(item);
+        }
+
+        tienIchPhongRepository.saveAll(danhSachLuu);
+    }
+
+    private void luuDanhSachSoNguoi(
+            Phong phong,
+            List<SoNguoiDTO> danhSachSoNguoi) {
+
+        if (danhSachSoNguoi == null) {
+            return;
+        }
+
+        // Xóa số người cũ
+        soNguoiRepository.deleteAll(
+                soNguoiRepository.findByPhong_Id(phong.getId())
+        );
+
+        List<SoNguoi> danhSachLuu = new ArrayList<>();
+
+        for (SoNguoiDTO item : danhSachSoNguoi) {
+
+            SoNguoi soNguoi = new SoNguoi();
+
+            soNguoi.setPhong(phong);
+            soNguoi.setSoLuong(item.getSoLuong());
+            soNguoi.setTheLoaiNguoi(item.getTheLoaiNguoi());
+
+            danhSachLuu.add(soNguoi);
+        }
+
+        // Lưu toàn bộ danh sách
+        soNguoiRepository.saveAll(danhSachLuu);
+    }
 
     @Override
     @Transactional
-    public String savePhong(PhongDTO phongDTO) {
+    public String savePhong(PhongDTO dto) {
 
+        boolean themMoi = dto.getId() == null;
 
-        boolean themMoi = phongDTO.getId() == null;
-
-        //validation
         Set<ConstraintViolation<PhongDTO>> violations =
                 themMoi
-                        ? validator.validate(phongDTO, ThemMoi.class)
-                        : validator.validate(phongDTO, CapNhat.class);
+                        ? validator.validate(dto, ThemMoi.class)
+                        : validator.validate(dto, CapNhat.class);
 
         if (!violations.isEmpty()) {
+
             String message = violations.stream()
                     .map(ConstraintViolation::getMessage)
                     .collect(Collectors.joining(", "));
@@ -186,18 +298,23 @@ public class PhongServiceImpl implements PhongService {
             throw new ConstraintViolationException(message, violations);
         }
 
-        Phong phong;
+
+        Phong phong = themMoi
+                ? new Phong()
+                : phongRepository.findById(dto.getId())
+                .orElseThrow(() ->
+                        new RuntimeException("Không tìm thấy phòng!"));
+
 
         if (themMoi) {
-            phong = new Phong();
 
-            HomeStay homeStay = homeStayRepository
-                    .findById(phongDTO.getMaHomeStay())
+            HomeStay homeStay = homeStayRepository.findById(dto.getMaHomeStay())
                     .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy homestay"));
+                            new RuntimeException("Không tìm thấy homestay!"));
 
             if (homeStay.getTrangThaiHomeStay()
                     != TrangThaiHomeStay.DA_DUYET) {
+
                 throw new RuntimeException(
                         "HomeStay chưa được duyệt hoặc không còn hoạt động!");
             }
@@ -205,85 +322,47 @@ public class PhongServiceImpl implements PhongService {
             phong.setHomeStay(homeStay);
             phong.setTrangThaiPhong(TrangThaiPhong.HOAT_DONG);
             phong.setNgayTao(LocalDateTime.now());
-
-
-        } else {
-            phong = phongRepository.findById(phongDTO.getId())
-                    .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy phòng"));
         }
 
-        if (phongDTO.getTenPhong() != null) {
-            phong.setTenPhong(phongDTO.getTenPhong());
-        }
+        // 4. Cập nhật thông tin phòng
+        phong.setTenPhong(
+                dto.getTenPhong() != null
+                        ? dto.getTenPhong()
+                        : phong.getTenPhong()
+        );
 
-        if (phongDTO.getMoTa() != null) {
-            phong.setMoTa(phongDTO.getMoTa());
-        }
+        phong.setMoTa(
+                dto.getMoTa() != null
+                        ? dto.getMoTa()
+                        : phong.getMoTa()
+        );
 
-        if (phongDTO.getDienTich() != null) {
-            phong.setDienTich(phongDTO.getDienTich());
-        }
+        phong.setDienTich(
+                dto.getDienTich() != null
+                        ? dto.getDienTich()
+                        : phong.getDienTich()
+        );
 
-        if (phongDTO.getLoaiPhong() != null) {
-            phong.setLoaiPhong(phongDTO.getLoaiPhong());
-        }
+        phong.setLoaiPhong(
+                dto.getLoaiPhong() != null
+                        ? dto.getLoaiPhong()
+                        : phong.getLoaiPhong()
+        );
 
-        if (phongDTO.getDanhSachGiuong() != null) {
-
-            if (phong.getChiTietGiuongs() == null) {
-                phong.setChiTietGiuongs(new ArrayList<>());
-            }
-
-            phong.getChiTietGiuongs().clear();
-
-            for (ChiTietGiuongDTO item :
-                    phongDTO.getDanhSachGiuong()) {
-
-                LoaiGiuong loaiGiuong = loaiGiuongRepository
-                        .findById(item.getMaLoaiGiuong())
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Không tìm thấy loại giường"));
-
-                ChiTietGiuong chiTiet = new ChiTietGiuong();
-                chiTiet.setPhong(phong);
-                chiTiet.setLoaiGiuong(loaiGiuong);
-                chiTiet.setSoLuong(item.getSoLuong());
-
-                phong.getChiTietGiuongs().add(chiTiet);
-            }
-        }
+        // 5. Lưu danh sách giường
+        luuDanhSachGiuong(phong, dto.getDanhSachGiuong());
 
 
         phong = phongRepository.saveAndFlush(phong);
 
+        luuTienIchPhong(phong, dto.getDanhSachMaTienIch());
 
-        if (phongDTO.getDanhSachSoNguoi() != null) {
-
-            List<SoNguoi> danhSachCu =
-                    soNguoiRepository.findByPhong_Id(phong.getId());
-
-            soNguoiRepository.deleteAll(danhSachCu);
-
-            for (SoNguoiDTO item :
-                    phongDTO.getDanhSachSoNguoi()) {
-
-                SoNguoi soNguoi = new SoNguoi();
-                soNguoi.setPhong(phong);
-                soNguoi.setSoLuong(item.getSoLuong());
-                soNguoi.setTheLoaiNguoi(item.getTheLoaiNguoi());
-
-                soNguoiRepository.save(soNguoi);
-            }
-        }
+        luuDanhSachSoNguoi(phong, dto.getDanhSachSoNguoi());
 
         return themMoi
-                ? "Thêm thông tin phòng thành công"
-                : "Cập nhật thông tin phòng thành công";
+                ? "Thêm thông tin phòng thành công!"
+                : "Cập nhật thông tin phòng thành công!";
     }
-
-
 
 
 }

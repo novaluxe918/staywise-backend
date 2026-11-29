@@ -500,7 +500,6 @@ public class HomeStayServiceImpl implements HomeStayService {
                     ));
         }
 
-        // Mapping HomeStayDTO
         Map<Long, BigDecimal> finalMapGiaThapNhat = mapGiaThapNhat;
 
         return danhSachHomeStay.stream()
@@ -520,7 +519,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                             finalMapGiaThapNhat.get(hs.getId())
                     );
 
-                    // Map danh sách ảnh
+
                     List<HinhAnhHomeStayDTO> danhSachAnh =
                             hs.getHomeStays().stream()
                                     .map(anh -> {

@@ -38,4 +38,8 @@ public class TienIch {
     @JsonIgnore
     private List<TienIchHomeStay> tienIchHomeStays;
 
+    @OneToMany(mappedBy = "tienIch", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<TienIchPhong> tienIchPhongs;
+
 }

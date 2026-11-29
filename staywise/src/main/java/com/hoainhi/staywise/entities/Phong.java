@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.entities;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hoainhi.staywise.enums.LoaiPhong;
 import com.hoainhi.staywise.enums.TrangThaiPhong;
 import jakarta.persistence.*;
@@ -65,5 +66,10 @@ public class Phong {
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
     private List<KhuyenMaiPhong> khuyenMaiPhongs;
+
+    @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<TienIchPhong> tienIchPhongs;
+
 
 }

@@ -92,4 +92,13 @@ public class AdminController {
 
         return ResponseEntity.ok("Cập nhật trạng thái xác minh thành công");
     }
+
+    @PatchMapping("/ngung-kinh-doanh/{id}")
+    public ResponseEntity<?> ngungKinhDoanh(@PathVariable Long id) {
+        homeStayService.ngungKinhDoanh(id);
+
+        return ResponseEntity.ok(
+                "Đã tạm ngưng kinh doanh HomeStay"
+        );
+    }
 }
