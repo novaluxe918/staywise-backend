@@ -1,10 +1,12 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
 import com.hoainhi.staywise.dtos.GiaPhongDTO;
+import com.hoainhi.staywise.entities.DuDoanGia;
 import com.hoainhi.staywise.entities.GiaPhong;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.enums.TrangThai;
+import com.hoainhi.staywise.reponsitories.DuDoanGiaRepository;
 import com.hoainhi.staywise.reponsitories.GiaPhongRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.AIService;
@@ -14,13 +16,18 @@ import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,6 +45,12 @@ public class GiaPhongServiceImpl implements GiaPhongService {
 
     @Autowired
     private AIService aiService;
+
+    @Value("${spring.ai.openai.chat.options.model}")
+    private String aiModelVersion;
+
+    @Autowired
+    private DuDoanGiaRepository duDoanGiaRepository;
 
     @Override
     public String saveGiaPhong(GiaPhongDTO giaPhongDTO) {
@@ -173,19 +186,19 @@ public class GiaPhongServiceImpl implements GiaPhongService {
                 .collect(Collectors.joining(", "))
                 : "Chưa cập nhật";
 
-        // 2. Trích xuất thông tin sức chứa (nếu có)
+
         String thongTinSoNguoi = (phong.getSoNguois() != null && !phong.getSoNguois().isEmpty())
                 ? phong.getSoNguois().stream()
                 .map(s -> s.getSoLuong() + " " + s.getTheLoaiNguoi())
                 .collect(Collectors.joining(", "))
                 : "Tiêu chuẩn 2 khách";
 
-        // 3. Lấy thông tin vị trí từ HomeStay
+
         HomeStay homeStay = phong.getHomeStay();
         String tenHomeStay = homeStay != null ? homeStay.getTenHomeStay() : "Không rõ";
         String diaChi = homeStay != null ? homeStay.getDiaChi() : "Việt Nam";
 
-        // 4. Khoảng thời gian áp dụng giá (để AI tính yếu tố mùa vụ / cuối tuần)
+
         String thoiGianApDung = (giaPhongDTO.getNgayBatDau() != null && giaPhongDTO.getNgayKetThuc() != null)
                 ? "Từ " + giaPhongDTO.getNgayBatDau().toLocalDate() + " đến " + giaPhongDTO.getNgayKetThuc().toLocalDate()
                 : "Ngày thường (quanh năm)";
@@ -236,11 +249,34 @@ public class GiaPhongServiceImpl implements GiaPhongService {
                 phong.getMoTa() != null ? phong.getMoTa() : "Không có mô tả thêm"
         );
 
-        String ketQua = aiService.askAi(prompt);
-
-        // Làm sạch chuỗi phòng trường hợp AI vẫn tự động thêm ```json ... ```
-        return ketQua.replaceAll("```json", "")
+        String ketQua = aiService.askAi(prompt)
+                .replaceAll("```json", "")
                 .replaceAll("```", "")
                 .trim();
+
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode node = mapper.readTree(ketQua);
+
+            DuDoanGia duDoanGia = new DuDoanGia();
+            duDoanGia.setPhong(phong);
+            duDoanGia.setNgayDuDoan(LocalDateTime.now());
+            duDoanGia.setGiaDuDoan(new BigDecimal(node.get("predictedPrice").asText()));
+            duDoanGia.setDoTinCay(node.has("confidence")
+                    ? new BigDecimal(node.get("confidence").asText())
+                    : new BigDecimal("85.00"));
+            duDoanGia.setNgayApDung(giaPhongDTO.getNgayBatDau() != null
+                    ? giaPhongDTO.getNgayBatDau().toLocalDate()
+                    : LocalDate.now());
+            duDoanGia.setPhienBan(aiModelVersion);
+            duDoanGia.setNgayTao(LocalDateTime.now());
+
+            duDoanGiaRepository.save(duDoanGia);
+        } catch (Exception e) {
+
+            System.err.println("Lỗi lưu lịch sử DuDoanGia: " + e.getMessage());
+        }
+
+        return ketQua;
     }
 }
