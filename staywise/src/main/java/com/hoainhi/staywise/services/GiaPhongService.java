@@ -1,6 +1,7 @@
 package com.hoainhi.staywise.services;
 
 import com.hoainhi.staywise.dtos.GiaPhongDTO;
+import com.hoainhi.staywise.dtos.PhongDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
@@ -18,4 +19,5 @@ public interface GiaPhongService {
 
     void xoa(Long id);
     List<GiaPhongDTO> getGiaPhongByMaPhong(Long maPhong);
+    String getDuLieuAI(GiaPhongDTO giaPhongDTO);
 }

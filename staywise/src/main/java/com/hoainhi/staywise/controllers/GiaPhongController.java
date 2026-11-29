@@ -9,8 +9,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/giaPhong")
@@ -61,6 +64,20 @@ public class GiaPhongController {
       return ResponseEntity.ok( giaPhongService.getGiaPhongByMaPhong(maPhong));
     }
 
+    @PostMapping("/ket-qua-ai")
+    public ResponseEntity<?> getDuLieuAI(@ModelAttribute GiaPhongDTO giaPhongDTO) {
+        try {
+            // 1. Hứng chuỗi JSON trả về từ service
+            String ketQuaJson = giaPhongService.getDuLieuAI(giaPhongDTO);
 
+            // 2. Chuyển chuỗi String thành đối tượng JSON (JsonNode) để trả về đúng định dạng object
+            ObjectMapper objectMapper = new ObjectMapper();
+            JsonNode jsonNode = objectMapper.readTree(ketQuaJson);
+
+            return ResponseEntity.ok(jsonNode);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Lỗi khi phân tích giá AI: " + e.getMessage()));
+        }
+    }
 
 }
