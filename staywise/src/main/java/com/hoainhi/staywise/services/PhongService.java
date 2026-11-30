@@ -7,6 +7,7 @@ import com.hoainhi.staywise.entities.Phong;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -17,5 +18,12 @@ public interface PhongService {
 
     String savePhong(PhongDTO phongDTO);
 
-
+    Page<PhongDTO> timKiemPhongTheoNgay(
+            LocalDate ngayNhanPhong,
+            LocalDate ngayTraPhong,
+            Integer nguoiLon,
+            Integer treEm,
+            int trang,
+            int kichThuoc
+    );
 }

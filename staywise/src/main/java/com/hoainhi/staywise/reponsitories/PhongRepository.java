@@ -2,12 +2,19 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.entities.Phong;
+import com.hoainhi.staywise.enums.TheLoaiNguoi;
 import com.hoainhi.staywise.enums.TrangThai;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiPhong;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Repository
 public interface PhongRepository extends JpaRepository<Phong, Long> {
@@ -32,4 +39,81 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
     );
 
 
+    @Query(
+            value = """
+        SELECT p
+        FROM Phong p
+        WHERE p.trangThaiPhong = :trangThaiHoatDong
+
+          AND COALESCE(
+              (
+                  SELECT SUM(sn.soLuong)
+                  FROM SoNguoi sn
+                  WHERE sn.phong = p
+                    AND sn.theLoaiNguoi = :loaiNguoiLon
+              ), 0
+          ) >= :nguoiLon
+
+          AND COALESCE(
+              (
+                  SELECT SUM(sn.soLuong)
+                  FROM SoNguoi sn
+                  WHERE sn.phong = p
+                    AND sn.theLoaiNguoi = :loaiTreEm
+              ), 0
+          ) >= :treEm
+
+          AND NOT EXISTS (
+              SELECT dp.id
+              FROM DatPhong dp
+              WHERE dp.phong = p
+                AND dp.ngayNhanPhong < :ngayTraPhong
+                AND dp.ngayTraPhong > :ngayNhanPhong
+                AND dp.trangThaiDatPhong IN :trangThaiDatPhong
+          )
+        """,
+            countQuery = """
+        SELECT COUNT(p)
+        FROM Phong p
+        WHERE p.trangThaiPhong = :trangThaiHoatDong
+
+          AND COALESCE(
+              (
+                  SELECT SUM(sn.soLuong)
+                  FROM SoNguoi sn
+                  WHERE sn.phong = p
+                    AND sn.theLoaiNguoi = :loaiNguoiLon
+              ), 0
+          ) >= :nguoiLon
+
+          AND COALESCE(
+              (
+                  SELECT SUM(sn.soLuong)
+                  FROM SoNguoi sn
+                  WHERE sn.phong = p
+                    AND sn.theLoaiNguoi = :loaiTreEm
+              ), 0
+          ) >= :treEm
+
+          AND NOT EXISTS (
+              SELECT dp.id
+              FROM DatPhong dp
+              WHERE dp.phong = p
+                AND dp.ngayNhanPhong < :ngayTraPhong
+                AND dp.ngayTraPhong > :ngayNhanPhong
+                AND dp.trangThaiDatPhong IN :trangThaiDatPhong
+          )
+        """
+    )
+    Page<Phong> timKiemPhongTheoNgay(
+            @Param("trangThaiHoatDong") TrangThaiPhong trangThaiHoatDong,
+            @Param("nguoiLon") Integer nguoiLon,
+            @Param("treEm") Integer treEm,
+            @Param("loaiNguoiLon") TheLoaiNguoi loaiNguoiLon,
+            @Param("loaiTreEm") TheLoaiNguoi loaiTreEm,
+            @Param("ngayNhanPhong") LocalDateTime ngayNhanPhong,
+            @Param("ngayTraPhong") LocalDateTime ngayTraPhong,
+            @Param("trangThaiDatPhong") List<TrangThaiDatPhong> trangThaiDatPhong,
+            Pageable pageable
+    );
 }

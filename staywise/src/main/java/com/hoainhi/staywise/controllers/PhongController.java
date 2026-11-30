@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+
 @Controller
 @RequestMapping("/phong")
 public class PhongController {
@@ -63,4 +65,35 @@ public class PhongController {
 
 
     }
+
+
+    @GetMapping("/timKiemTheoNgay")
+    public ResponseEntity<?> timKiemPhongTheoNgay(
+            @RequestParam LocalDate ngayNhanPhong,
+            @RequestParam LocalDate ngayTraPhong,
+            @RequestParam Integer nguoiLon,
+            @RequestParam Integer treEm,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "5") int kichThuoc
+    ) {
+        try {
+            Page<PhongDTO> ketQua = phongService.timKiemPhongTheoNgay(
+                    ngayNhanPhong,
+                    ngayTraPhong,
+                    nguoiLon,
+                    treEm,
+                    trang,
+                    kichThuoc
+            );
+
+            return ResponseEntity.ok(ketQua);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
 }

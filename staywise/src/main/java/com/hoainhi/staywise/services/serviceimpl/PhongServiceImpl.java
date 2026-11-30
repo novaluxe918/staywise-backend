@@ -5,6 +5,8 @@ import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.dtos.SoNguoiDTO;
 import com.hoainhi.staywise.dtos.TienIchDTO;
 import com.hoainhi.staywise.entities.*;
+import com.hoainhi.staywise.enums.TheLoaiNguoi;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiHomeStay;
 import com.hoainhi.staywise.enums.TrangThaiPhong;
 import com.hoainhi.staywise.reponsitories.*;
@@ -22,6 +24,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -310,5 +314,157 @@ public class PhongServiceImpl implements PhongService {
                 ? "Thêm thông tin phòng thành công!"
                 : "Cập nhật thông tin phòng thành công!";
     }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PhongDTO> timKiemPhongTheoNgay(
+            LocalDate ngayNhanPhong,
+            LocalDate ngayTraPhong,
+            Integer nguoiLon,
+            Integer treEm,
+            int trang,
+            int kichThuoc) {
+
+        // 1. Kiểm tra dữ liệu đầu vào
+        if (ngayNhanPhong == null || ngayTraPhong == null) {
+            throw new RuntimeException("Vui lòng chọn ngày nhận và ngày trả phòng!");
+        }
+
+        if (!ngayTraPhong.isAfter(ngayNhanPhong)) {
+            throw new RuntimeException("Ngày trả phòng phải sau ngày nhận phòng!");
+        }
+
+        if (nguoiLon == null || nguoiLon < 1) {
+            throw new RuntimeException("Số người lớn phải ít nhất là 1!");
+        }
+
+        if (treEm == null || treEm < 0) {
+            throw new RuntimeException("Số trẻ em không hợp lệ!");
+        }
+
+        if (trang < 0 || kichThuoc < 1) {
+            throw new RuntimeException("Thông tin phân trang không hợp lệ!");
+        }
+
+
+        LocalDateTime thoiGianNhanPhong =
+                ngayNhanPhong.atStartOfDay();
+
+        LocalDateTime thoiGianTraPhong =
+                ngayTraPhong.atStartOfDay();
+
+
+        Pageable pageable = PageRequest.of(
+                trang,
+                kichThuoc,
+                Sort.by("id").descending()
+        );
+
+
+        List<TrangThaiDatPhong> danhSachTrangThai = List.of(
+                TrangThaiDatPhong.CHO_XAC_NHAN,
+                TrangThaiDatPhong.DA_XAC_NHAN
+        );
+
+
+        Page<Phong> pagePhong = phongRepository.timKiemPhongTheoNgay(
+                TrangThaiPhong.HOAT_DONG,
+                nguoiLon,
+                treEm,
+                TheLoaiNguoi.NGUOI_LON,
+                TheLoaiNguoi.TRE_EM,
+                thoiGianNhanPhong,
+                thoiGianTraPhong,
+                danhSachTrangThai,
+                pageable
+        );
+
+        // 6. Chuyển Phong thành PhongDTO
+        return pagePhong.map(phong -> {
+
+            PhongDTO dto = new PhongDTO();
+
+            dto.setId(phong.getId());
+
+            dto.setMaHomeStay(
+                    phong.getHomeStay() != null
+                            ? phong.getHomeStay().getId()
+                            : null
+            );
+
+            dto.setTenPhong(phong.getTenPhong());
+            dto.setMoTa(phong.getMoTa());
+            dto.setDienTich(phong.getDienTich());
+            dto.setLoaiPhong(phong.getLoaiPhong());
+            dto.setTrangThaiPhong(phong.getTrangThaiPhong());
+
+            // Danh sách giường
+            dto.setDanhSachGiuong(
+                    phong.getChiTietGiuongs().stream()
+                            .map(chiTiet -> {
+                                ChiTietGiuongDTO giuongDTO =
+                                        new ChiTietGiuongDTO();
+
+                                giuongDTO.setMaLoaiGiuong(
+                                        chiTiet.getLoaiGiuong().getId()
+                                );
+
+                                giuongDTO.setTenGiuong(
+                                        chiTiet.getLoaiGiuong().getTenGiuong()
+                                );
+
+                                giuongDTO.setSoLuong(chiTiet.getSoLuong());
+
+                                return giuongDTO;
+                            })
+                            .toList()
+            );
+
+
+            dto.setDanhSachSoNguoi(
+                    phong.getSoNguois().stream()
+                            .map(soNguoi -> {
+                                SoNguoiDTO soNguoiDTO = new SoNguoiDTO();
+
+                                soNguoiDTO.setId(soNguoi.getId());
+                                soNguoiDTO.setSoLuong(soNguoi.getSoLuong());
+                                soNguoiDTO.setTheLoaiNguoi(
+                                        soNguoi.getTheLoaiNguoi()
+                                );
+
+                                return soNguoiDTO;
+                            })
+                            .toList()
+            );
+
+            List<TienIchPhong> dsTienIchPhong =
+                    tienIchPhongRepository.findByPhong_Id(phong.getId());
+
+            dto.setDanhSachMaTienIch(
+                    dsTienIchPhong.stream()
+                            .map(tp -> tp.getTienIch().getId())
+                            .toList()
+            );
+
+            dto.setDanhSachTienIch(
+                    dsTienIchPhong.stream()
+                            .map(tp -> {
+                                TienIchDTO tiDto = new TienIchDTO();
+
+                                tiDto.setId(tp.getTienIch().getId());
+                                tiDto.setTenTienIch(
+                                        tp.getTienIch().getTenTienIch()
+                                );
+
+                                return tiDto;
+                            })
+                            .toList()
+            );
+
+            return dto;
+        });
+    }
+
 
 }
