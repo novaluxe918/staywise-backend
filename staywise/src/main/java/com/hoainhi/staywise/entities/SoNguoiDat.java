@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.entities;
 
+import com.hoainhi.staywise.enums.TheLoaiNguoi;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -15,4 +16,13 @@ public class SoNguoiDat {
     @ManyToOne
     @JoinColumn(name = "maDatPhong", nullable = false)
     private DatPhong datPhong;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "theLoaiNguoi", nullable = false)
+    private TheLoaiNguoi theLoaiNguoi;
+
+    @Column(name = "soLuong", nullable = false)
+    private int soLuong;
+
+
 }

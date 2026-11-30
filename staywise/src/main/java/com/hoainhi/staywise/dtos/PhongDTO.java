@@ -38,4 +38,6 @@ public class PhongDTO {
     private List<SoNguoiDTO> danhSachSoNguoi = new ArrayList<>();
 
     private List<Long> danhSachMaTienIch = new ArrayList<>();
+
+    private List<TienIchDTO> danhSachTienIch = new ArrayList<>();
 }

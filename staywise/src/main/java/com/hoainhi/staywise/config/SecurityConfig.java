@@ -80,8 +80,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-
+                        .requestMatchers(HttpMethod.GET, "/homestay/**", "/phong/timKiem").permitAll()
                         .requestMatchers("/auth/**").permitAll()
+
+                        .requestMatchers("/dat-phong/**").authenticated()
 
                         .requestMatchers("/hanh-chinh/**").permitAll()
 
