@@ -96,8 +96,11 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/homestay/**"
                         ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/phong/timKiemTheoNgay"
+                        ).permitAll()
 
-                        .requestMatchers("/du-doan-gia/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

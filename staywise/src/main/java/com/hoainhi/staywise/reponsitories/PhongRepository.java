@@ -41,72 +41,75 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
 
     @Query(
             value = """
-        SELECT p
-        FROM Phong p
-        WHERE p.trangThaiPhong = :trangThaiHoatDong
+    SELECT p
+    FROM Phong p
+    WHERE p.trangThaiPhong = :trangThaiHoatDong
+      AND p.homeStay.id = :maHomeStay
 
-          AND COALESCE(
-              (
-                  SELECT SUM(sn.soLuong)
-                  FROM SoNguoi sn
-                  WHERE sn.phong = p
-                    AND sn.theLoaiNguoi = :loaiNguoiLon
-              ), 0
-          ) >= :nguoiLon
+                    AND COALESCE(
+                        (
+                            SELECT SUM(sn.soLuong)
+                            FROM SoNguoi sn
+                            WHERE sn.phong = p
+                              AND sn.theLoaiNguoi = :loaiNguoiLon
+                        ), 0
+                    ) = :nguoiLon
 
-          AND COALESCE(
-              (
-                  SELECT SUM(sn.soLuong)
-                  FROM SoNguoi sn
-                  WHERE sn.phong = p
-                    AND sn.theLoaiNguoi = :loaiTreEm
-              ), 0
-          ) >= :treEm
+                    AND COALESCE(
+                        (
+                            SELECT SUM(sn.soLuong)
+                            FROM SoNguoi sn
+                            WHERE sn.phong = p
+                              AND sn.theLoaiNguoi = :loaiTreEm
+                        ), 0
+                    ) = :treEm
 
-          AND NOT EXISTS (
-              SELECT dp.id
-              FROM DatPhong dp
-              WHERE dp.phong = p
-                AND dp.ngayNhanPhong < :ngayTraPhong
-                AND dp.ngayTraPhong > :ngayNhanPhong
-                AND dp.trangThaiDatPhong IN :trangThaiDatPhong
-          )
-        """,
+      AND NOT EXISTS (
+          SELECT dp.id
+          FROM DatPhong dp
+          WHERE dp.phong = p
+            AND dp.ngayNhanPhong < :ngayTraPhong
+            AND dp.ngayTraPhong > :ngayNhanPhong
+            AND dp.trangThaiDatPhong IN :trangThaiDatPhong
+      )
+    """,
             countQuery = """
-        SELECT COUNT(p)
-        FROM Phong p
-        WHERE p.trangThaiPhong = :trangThaiHoatDong
+    SELECT COUNT(p)
+    FROM Phong p
+    WHERE p.trangThaiPhong = :trangThaiHoatDong
+      AND p.homeStay.id = :maHomeStay
 
-          AND COALESCE(
-              (
-                  SELECT SUM(sn.soLuong)
-                  FROM SoNguoi sn
-                  WHERE sn.phong = p
-                    AND sn.theLoaiNguoi = :loaiNguoiLon
-              ), 0
-          ) >= :nguoiLon
+      AND COALESCE(
+          (
+              SELECT SUM(sn.soLuong)
+              FROM SoNguoi sn
+              WHERE sn.phong = p
+                AND sn.theLoaiNguoi = :loaiNguoiLon
+          ), 0
+      ) >= :nguoiLon
 
-          AND COALESCE(
-              (
-                  SELECT SUM(sn.soLuong)
-                  FROM SoNguoi sn
-                  WHERE sn.phong = p
-                    AND sn.theLoaiNguoi = :loaiTreEm
-              ), 0
-          ) >= :treEm
+      AND COALESCE(
+          (
+              SELECT SUM(sn.soLuong)
+              FROM SoNguoi sn
+              WHERE sn.phong = p
+                AND sn.theLoaiNguoi = :loaiTreEm
+          ), 0
+      ) >= :treEm
 
-          AND NOT EXISTS (
-              SELECT dp.id
-              FROM DatPhong dp
-              WHERE dp.phong = p
-                AND dp.ngayNhanPhong < :ngayTraPhong
-                AND dp.ngayTraPhong > :ngayNhanPhong
-                AND dp.trangThaiDatPhong IN :trangThaiDatPhong
-          )
-        """
+      AND NOT EXISTS (
+          SELECT dp.id
+          FROM DatPhong dp
+          WHERE dp.phong = p
+            AND dp.ngayNhanPhong < :ngayTraPhong
+            AND dp.ngayTraPhong > :ngayNhanPhong
+            AND dp.trangThaiDatPhong IN :trangThaiDatPhong
+      )
+    """
     )
     Page<Phong> timKiemPhongTheoNgay(
             @Param("trangThaiHoatDong") TrangThaiPhong trangThaiHoatDong,
+            @Param("maHomeStay") Long maHomeStay,
             @Param("nguoiLon") Integer nguoiLon,
             @Param("treEm") Integer treEm,
             @Param("loaiNguoiLon") TheLoaiNguoi loaiNguoiLon,

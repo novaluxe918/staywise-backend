@@ -19,6 +19,7 @@ public interface PhongService {
     String savePhong(PhongDTO phongDTO);
 
     Page<PhongDTO> timKiemPhongTheoNgay(
+            Long maHomeStay,
             LocalDate ngayNhanPhong,
             LocalDate ngayTraPhong,
             Integer nguoiLon,

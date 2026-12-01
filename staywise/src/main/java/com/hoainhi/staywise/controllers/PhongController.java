@@ -39,6 +39,38 @@ public class PhongController {
         );
     }
 
+
+    @GetMapping("/timKiemTheoNgay")
+    public ResponseEntity<?> timKiemPhongTheoNgay(
+            @RequestParam Long maHomeStay,
+            @RequestParam LocalDate ngayNhanPhong,
+            @RequestParam LocalDate ngayTraPhong,
+            @RequestParam Integer nguoiLon,
+            @RequestParam Integer treEm,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "5") int kichThuoc
+    ) {
+        try {
+            Page<PhongDTO> ketQua = phongService.timKiemPhongTheoNgay(
+                    maHomeStay,
+                    ngayNhanPhong,
+                    ngayTraPhong,
+                    nguoiLon,
+                    treEm,
+                    trang,
+                    kichThuoc
+            );
+
+            return ResponseEntity.ok(ketQua);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
     @PostMapping(value = "/save", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> themPhong( @ModelAttribute PhongDTO dto){
         try {
@@ -67,33 +99,5 @@ public class PhongController {
     }
 
 
-    @GetMapping("/timKiemTheoNgay")
-    public ResponseEntity<?> timKiemPhongTheoNgay(
-            @RequestParam LocalDate ngayNhanPhong,
-            @RequestParam LocalDate ngayTraPhong,
-            @RequestParam Integer nguoiLon,
-            @RequestParam Integer treEm,
-            @RequestParam(defaultValue = "0") int trang,
-            @RequestParam(defaultValue = "5") int kichThuoc
-    ) {
-        try {
-            Page<PhongDTO> ketQua = phongService.timKiemPhongTheoNgay(
-                    ngayNhanPhong,
-                    ngayTraPhong,
-                    nguoiLon,
-                    treEm,
-                    trang,
-                    kichThuoc
-            );
-
-            return ResponseEntity.ok(ketQua);
-
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
-    }
 
 }
