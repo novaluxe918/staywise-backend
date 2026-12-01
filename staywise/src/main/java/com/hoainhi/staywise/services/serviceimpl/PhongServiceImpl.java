@@ -5,10 +5,7 @@ import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.dtos.SoNguoiDTO;
 import com.hoainhi.staywise.dtos.TienIchDTO;
 import com.hoainhi.staywise.entities.*;
-import com.hoainhi.staywise.enums.TheLoaiNguoi;
-import com.hoainhi.staywise.enums.TrangThaiDatPhong;
-import com.hoainhi.staywise.enums.TrangThaiHomeStay;
-import com.hoainhi.staywise.enums.TrangThaiPhong;
+import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.reponsitories.*;
 import com.hoainhi.staywise.services.PhongService;
 import com.hoainhi.staywise.validations.CapNhat;
@@ -25,6 +22,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -55,6 +54,9 @@ public class PhongServiceImpl implements PhongService {
 
     @Autowired
     private SoNguoiRepository soNguoiRepository;
+
+    @Autowired
+    private GiaPhongRepository giaPhongRepository;
 
     @Autowired
     private Validator validator;
@@ -316,6 +318,65 @@ public class PhongServiceImpl implements PhongService {
     }
 
 
+    private void ganThongTinGia(
+            PhongDTO dto,
+            Phong phong,
+            LocalDate ngayNhanPhong,
+            LocalDate ngayTraPhong
+    ) {
+        int soDem = (int) java.time.temporal.ChronoUnit.DAYS
+                .between(ngayNhanPhong, ngayTraPhong);
+
+        LocalDateTime dauNgay =
+                ngayNhanPhong.atStartOfDay();
+
+        LocalDateTime cuoiNgay =
+                ngayTraPhong.minusDays(1).atTime(23, 59, 59);
+
+        List<GiaPhong> danhSachGia =
+                giaPhongRepository.findGiaPhongTheoNgay(
+                        phong.getId(),
+                        TrangThai.DANG_HOAT_DONG,
+                        dauNgay,
+                        cuoiNgay
+                );
+
+        BigDecimal tongTien = BigDecimal.ZERO;
+
+        for (int i = 0; i < soDem; i++) {
+
+            LocalDateTime ngayCanTinh =
+                    ngayNhanPhong.plusDays(i).atStartOfDay();
+
+            GiaPhong giaApDung = danhSachGia.stream()
+                    .filter(gia ->
+                            !gia.getNgayBatDau().isAfter(ngayCanTinh)
+                                    && !gia.getNgayKetThuc().isBefore(ngayCanTinh)
+                    )
+                    .findFirst()
+                    .orElse(null);
+
+
+            if (giaApDung == null) {
+                dto.setTongTien(null);
+                dto.setGiaTrungBinhMoiDem(null);
+                return;
+            }
+
+            tongTien = tongTien.add(giaApDung.getGiaPhong());
+        }
+
+        dto.setTongTien(tongTien);
+
+        dto.setGiaTrungBinhMoiDem(
+                tongTien.divide(
+                        BigDecimal.valueOf(soDem),
+                        0,
+                        RoundingMode.HALF_UP
+                )
+        );
+    }
+
     @Override
     public Page<PhongDTO> timKiemPhongTheoNgay(
             Long maHomeStay,
@@ -404,6 +465,12 @@ public class PhongServiceImpl implements PhongService {
             dto.setDienTich(phong.getDienTich());
             dto.setLoaiPhong(phong.getLoaiPhong());
             dto.setTrangThaiPhong(phong.getTrangThaiPhong());
+            ganThongTinGia(
+                    dto,
+                    phong,
+                    ngayNhanPhong,
+                    ngayTraPhong
+            );
 
             // Danh sách giường
             dto.setDanhSachGiuong(
@@ -453,8 +520,31 @@ public class PhongServiceImpl implements PhongService {
                             .toList()
             );
 
+            List<TienIchDTO> danhSachTienIch = phong.getTienIchPhongs()
+                    .stream()
+                    .filter(tip -> tip.getTienIch() != null)
+                    .map(tip -> {
+                        TienIchDTO tienIchDTO = new TienIchDTO();
+
+                        tienIchDTO.setId(tip.getTienIch().getId());
+                        tienIchDTO.setTenTienIch(tip.getTienIch().getTenTienIch());
+
+                        return tienIchDTO;
+                    })
+                    .toList();
+
+            dto.setDanhSachTienIch(danhSachTienIch);
+
+            dto.setDanhSachMaTienIch(
+                    danhSachTienIch.stream()
+                            .map(TienIchDTO::getId)
+                            .toList()
+            );
+
             return dto;
         });
     }
+
+
 
 }

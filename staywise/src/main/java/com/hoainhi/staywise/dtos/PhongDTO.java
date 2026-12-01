@@ -40,4 +40,8 @@ public class PhongDTO {
     private List<Long> danhSachMaTienIch = new ArrayList<>();
 
     private List<TienIchDTO> danhSachTienIch = new ArrayList<>();
+
+    private BigDecimal tongTien;
+
+    private BigDecimal giaTrungBinhMoiDem;
 }

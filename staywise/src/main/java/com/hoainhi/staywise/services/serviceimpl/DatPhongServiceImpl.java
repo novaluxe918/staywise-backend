@@ -71,7 +71,7 @@ public class DatPhongServiceImpl implements DatPhongService {
             datPhong.setNguoiDung(nguoiDung);
             datPhong.setPhong(phong);
 
-            // Lưu ngày giờ do Backend quy định
+
             datPhong.setNgayNhanPhong(thoiGianNhanPhong);
             datPhong.setNgayTraPhong(thoiGianTraPhong);
 
