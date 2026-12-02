@@ -23,4 +23,10 @@ public interface HomeStayService {
     List<HomeStayOptionDTO> layDanhSachHomeStayDaDuyet(String email);
     HomeStayDTO layThongTinHomeStay(Long id);
     List<HomeStayDTO> layHomeStayTheoTheLoai(TheLoaiHomeStay theLoai);
+    Page<HomeStayDTO> timKiemHomeStay(
+            String tinhThanh,
+            TheLoaiHomeStay theLoai,
+            int trang,
+            int kichThuoc
+    );
 }

@@ -44,4 +44,23 @@ public interface HomeStayRepository extends JpaRepository<HomeStay, Long> {
             TheLoaiHomeStay theLoai,
             Pageable pageable
     );
+
+
+    @Query("""
+    SELECT hs
+    FROM HomeStay hs
+    WHERE hs.trangThaiHomeStay = :trangThai
+      AND LOWER(TRIM(hs.tinhThanh)) = LOWER(TRIM(:tinhThanh))
+      AND (
+          :theLoai IS NULL
+          OR hs.theLoaiHomeStay = :theLoai
+      )
+    ORDER BY hs.id DESC
+""")
+    Page<HomeStay> timKiemHomeStayTheoTinhThanh(
+            @Param("tinhThanh") String tinhThanh,
+            @Param("theLoai") TheLoaiHomeStay theLoai,
+            @Param("trangThai") TrangThaiHomeStay trangThai,
+            Pageable pageable
+    );
 }

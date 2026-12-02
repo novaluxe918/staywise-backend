@@ -129,12 +129,12 @@ public class GiaPhongServiceImpl implements GiaPhongService {
         }
 
         Page<GiaPhong> pageGiaPhong =
-                giaPhongRepository
-                        .findByPhong_HomeStay_IdAndPhong_TenPhongContainingIgnoreCase(
-                                maHomeStay,
-                                tuKhoa == null ? "" : tuKhoa.trim(),
-                                pageable
-                        );
+                giaPhongRepository.findByPhong_HomeStay_IdAndPhong_TenPhongContainingIgnoreCaseAndTrangThaiNot(
+                maHomeStay,
+                tuKhoa == null ? "" : tuKhoa.trim(),
+                TrangThai.DA_XOA,
+                pageable
+        );
 
         return pageGiaPhong.map(giaPhong -> {
             GiaPhongDTO dto = new GiaPhongDTO();

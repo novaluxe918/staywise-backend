@@ -15,9 +15,10 @@ import java.util.List;
 @Repository
 public interface GiaPhongRepository extends JpaRepository<GiaPhong, Long> {
 
-    Page<GiaPhong> findByPhong_HomeStay_IdAndPhong_TenPhongContainingIgnoreCase(
+    Page<GiaPhong> findByPhong_HomeStay_IdAndPhong_TenPhongContainingIgnoreCaseAndTrangThaiNot(
             Long maHomeStay,
             String tuKhoa,
+            TrangThai trangThai,
             Pageable pageable
     );
 

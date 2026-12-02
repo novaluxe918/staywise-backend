@@ -136,4 +136,27 @@ public class HomeStayController {
         );
     }
 
+    @GetMapping("/tim-kiem")
+    public ResponseEntity<?> timKiemHomeStay(
+            @RequestParam String tinhThanh,
+            @RequestParam(required = false) TheLoaiHomeStay loaiHomeStay,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "8") int kichThuoc
+    ) {
+        if (trang < 0 || kichThuoc < 1 || kichThuoc > 50) {
+            return ResponseEntity.badRequest()
+                    .body("Thông tin phân trang không hợp lệ!");
+        }
+
+        Page<HomeStayDTO> ketQua =
+                homeStayService.timKiemHomeStay(
+                        tinhThanh,
+                        loaiHomeStay,
+                        trang,
+                        kichThuoc
+                );
+
+        return ResponseEntity.ok(ketQua);
+    }
+
 }

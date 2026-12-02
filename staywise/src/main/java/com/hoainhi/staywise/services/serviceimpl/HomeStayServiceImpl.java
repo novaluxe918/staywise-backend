@@ -543,5 +543,122 @@ public class HomeStayServiceImpl implements HomeStayService {
                 .toList();
     }
 
+    private HomeStayDTO chuyenHomeStaySangDTO(
+            HomeStay homeStay,
+            BigDecimal giaThapNhat
+    ) {
+        HomeStayDTO dto = new HomeStayDTO();
+
+        BeanUtils.copyProperties(homeStay, dto);
+
+
+        if (homeStay.getNguoiDung() != null) {
+            dto.setTenChuHomeStay(
+                    homeStay.getNguoiDung().getHoTen()
+            );
+        }
+
+        dto.setGiaThapNhat(giaThapNhat);
+
+        dto.setDanhSachHinhAnh(
+                homeStay.getHomeStays()
+                        .stream()
+                        .map(anh -> {
+                            HinhAnhHomeStayDTO anhDTO =
+                                    new HinhAnhHomeStayDTO();
+
+                            anhDTO.setId(anh.getId());
+                            anhDTO.setDuongDan(anh.getDuongDan());
+                            anhDTO.setLaAnhDaiDien(
+                                    anh.isLaAnhDaiDien()
+                            );
+
+                            return anhDTO;
+                        })
+                        .toList()
+        );
+
+        dto.setTienIchHienThi(
+                homeStay.getTienIchHomeStays()
+                        .stream()
+                        .filter(item -> item.getTienIch() != null)
+                        .map(item -> item.getTienIch().getTenTienIch())
+                        .toList()
+        );
+
+        dto.setDichVuHienThi(
+                homeStay.getHomeStayDichVus()
+                        .stream()
+                        .filter(item -> item.getDichVu() != null)
+                        .map(item -> item.getDichVu().getTenDichVu())
+                        .toList()
+        );
+
+        return dto;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<HomeStayDTO> timKiemHomeStay(
+            String tinhThanh,
+            TheLoaiHomeStay theLoai,
+            int trang,
+            int kichThuoc
+    ) {
+
+        if (tinhThanh == null || tinhThanh.isBlank()) {
+            throw new RuntimeException(
+                    "Vui lòng chọn tỉnh/thành phố!"
+            );
+        }
+
+        Pageable pageable = PageRequest.of(
+                trang,
+                kichThuoc,
+                Sort.by("id").descending()
+        );
+
+        Page<HomeStay> homeStays =
+                homeStayRepository.timKiemHomeStayTheoTinhThanh(
+                        tinhThanh.trim(),
+                        theLoai,
+                        TrangThaiHomeStay.DA_DUYET,
+                        pageable
+                );
+
+        // Lấy mã HomeStay trong trang hiện tại
+        List<Long> danhSachMaHomeStay = homeStays.getContent()
+                .stream()
+                .map(HomeStay::getId)
+                .toList();
+
+        // Lấy giá thấp nhất
+        Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
+
+        if (!danhSachMaHomeStay.isEmpty()) {
+
+            List<Object[]> ketQuaGia =
+                    giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
+                            danhSachMaHomeStay,
+                            TrangThai.DANG_HOAT_DONG,
+                            LocalDateTime.now()
+                    );
+
+            mapGiaThapNhat = ketQuaGia.stream()
+                    .collect(Collectors.toMap(
+                            row -> (Long) row[0],
+                            row -> (BigDecimal) row[1]
+                    ));
+        }
+
+        Map<Long, BigDecimal> finalMapGia = mapGiaThapNhat;
+
+        return homeStays.map(homeStay ->
+                chuyenHomeStaySangDTO(
+                        homeStay,
+                        finalMapGia.get(homeStay.getId())
+                )
+        );
+    }
 
 }
