@@ -63,4 +63,9 @@ public interface HomeStayRepository extends JpaRepository<HomeStay, Long> {
             @Param("trangThai") TrangThaiHomeStay trangThai,
             Pageable pageable
     );
+
+    Page<HomeStay> findByTrangThaiHomeStay(
+            TrangThaiHomeStay trangThaiHomeStay,
+            Pageable pageable
+    );
 }

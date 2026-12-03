@@ -120,69 +120,15 @@ public class HomeStayServiceImpl implements HomeStayService {
                     ));
         }
 
-        // 3. Mapping dữ liệu HomeStay sang DTO
+
         Map<Long, BigDecimal> finalMapGiaThapNhat = mapGiaThapNhat;
 
-        return homeStays.map(homeStay -> {
-
-            HomeStayDTO dto = new HomeStayDTO();
-
-            BeanUtils.copyProperties(homeStay, dto);
-
-            // Thông tin chủ HomeStay
-            if (homeStay.getNguoiDung() != null) {
-                dto.setTenChuHomeStay(
-                        homeStay.getNguoiDung().getHoTen()
-                );
-            }
-
-            // Giá thấp nhất
-            dto.setGiaThapNhat(
-                    finalMapGiaThapNhat.get(homeStay.getId())
-            );
-
-            // Danh sách hình ảnh
-            if (homeStay.getHomeStays() != null) {
-                List<HinhAnhHomeStayDTO> danhSachAnh =
-                        homeStay.getHomeStays()
-                                .stream()
-                                .map(anh -> {
-                                    HinhAnhHomeStayDTO anhDTO =
-                                            new HinhAnhHomeStayDTO();
-
-                                    anhDTO.setId(anh.getId());
-                                    anhDTO.setDuongDan(anh.getDuongDan());
-                                    anhDTO.setLaAnhDaiDien(
-                                            anh.isLaAnhDaiDien()
-                                    );
-
-                                    return anhDTO;
-                                })
-                                .toList();
-
-                dto.setDanhSachHinhAnh(danhSachAnh);
-            }
-
-            // Danh sách tiện ích
-            dto.setTienIchHienThi(
-                    homeStay.getTienIchHomeStays()
-                            .stream()
-                            .filter(item -> item.getTienIch() != null)
-                            .map(item -> item.getTienIch().getTenTienIch())
-                            .toList()
-            );
-
-            // Danh sách dịch vụ
-            dto.setDichVuHienThi(
-                    homeStay.getHomeStayDichVus()
-                            .stream()
-                            .filter(item -> item.getDichVu() != null)
-                            .map(item -> item.getDichVu().getTenDichVu())
-                            .toList()
-            );
-
-            return dto;
-        });
+        return homeStays.map(homeStay ->
+                chuyenHomeStaySangDTO(
+                        homeStay,
+                        finalMapGiaThapNhat.get(homeStay.getId())
+                )
+        );
     }
 
     @Override
@@ -503,43 +449,7 @@ public class HomeStayServiceImpl implements HomeStayService {
         Map<Long, BigDecimal> finalMapGiaThapNhat = mapGiaThapNhat;
 
         return danhSachHomeStay.stream()
-                .map(hs -> {
-                    HomeStayDTO dto = new HomeStayDTO();
-
-                    dto.setId(hs.getId());
-                    dto.setTenHomeStay(hs.getTenHomeStay());
-                    dto.setMoTa(hs.getMoTa());
-                    dto.setDiaChi(hs.getDiaChi());
-                    dto.setPhuongXa(hs.getPhuongXa());
-                    dto.setTinhThanh(hs.getTinhThanh());
-                    dto.setTheLoaiHomeStay(hs.getTheLoaiHomeStay());
-
-                    // Gán giá thấp nhất
-                    dto.setGiaThapNhat(
-                            finalMapGiaThapNhat.get(hs.getId())
-                    );
-
-
-                    List<HinhAnhHomeStayDTO> danhSachAnh =
-                            hs.getHomeStays().stream()
-                                    .map(anh -> {
-                                        HinhAnhHomeStayDTO anhDTO =
-                                                new HinhAnhHomeStayDTO();
-
-                                        anhDTO.setId(anh.getId());
-                                        anhDTO.setDuongDan(anh.getDuongDan());
-                                        anhDTO.setLaAnhDaiDien(
-                                                anh.isLaAnhDaiDien()
-                                        );
-
-                                        return anhDTO;
-                                    })
-                                    .toList();
-
-                    dto.setDanhSachHinhAnh(danhSachAnh);
-
-                    return dto;
-                })
+                .map(hs -> chuyenHomeStaySangDTO(hs, finalMapGiaThapNhat.get(hs.getId())))
                 .toList();
     }
 
@@ -548,14 +458,14 @@ public class HomeStayServiceImpl implements HomeStayService {
             BigDecimal giaThapNhat
     ) {
         HomeStayDTO dto = new HomeStayDTO();
-
         BeanUtils.copyProperties(homeStay, dto);
 
+        if (homeStay.getTheLoaiHomeStay() != null) {
+            dto.setTenTheLoaiHomeStay(homeStay.getTheLoaiHomeStay().getLabel());
+        }
 
         if (homeStay.getNguoiDung() != null) {
-            dto.setTenChuHomeStay(
-                    homeStay.getNguoiDung().getHoTen()
-            );
+            dto.setTenChuHomeStay(homeStay.getNguoiDung().getHoTen());
         }
 
         dto.setGiaThapNhat(giaThapNhat);
@@ -564,15 +474,10 @@ public class HomeStayServiceImpl implements HomeStayService {
                 homeStay.getHomeStays()
                         .stream()
                         .map(anh -> {
-                            HinhAnhHomeStayDTO anhDTO =
-                                    new HinhAnhHomeStayDTO();
-
+                            HinhAnhHomeStayDTO anhDTO = new HinhAnhHomeStayDTO();
                             anhDTO.setId(anh.getId());
                             anhDTO.setDuongDan(anh.getDuongDan());
-                            anhDTO.setLaAnhDaiDien(
-                                    anh.isLaAnhDaiDien()
-                            );
-
+                            anhDTO.setLaAnhDaiDien(anh.isLaAnhDaiDien());
                             return anhDTO;
                         })
                         .toList()
