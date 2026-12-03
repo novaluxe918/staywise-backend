@@ -159,4 +159,25 @@ public class HomeStayController {
         return ResponseEntity.ok(ketQua);
     }
 
+    @GetMapping("/kham-pha")
+    public ResponseEntity<?> layDanhSachHomeStayKhamPha(
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "8") int kichThuoc
+    ) {
+
+        // Kiểm tra thông tin phân trang
+        if (trang < 0 || kichThuoc < 1 || kichThuoc > 50) {
+            return ResponseEntity.badRequest()
+                    .body("Thông tin phân trang không hợp lệ!");
+        }
+
+        // Gọi Service lấy danh sách HomeStay
+        Page<HomeStayDTO> ketQua =
+                homeStayService.layDanhSachHomeStayKhamPha(
+                        trang,
+                        kichThuoc
+                );
+
+        return ResponseEntity.ok(ketQua);
+    }
 }

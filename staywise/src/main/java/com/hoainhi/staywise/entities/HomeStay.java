@@ -82,7 +82,6 @@ public class HomeStay {
     @OneToMany(mappedBy = "homeStay", fetch = FetchType.LAZY)
     private List<DanhGia> danhGias;
 
-    @OneToMany(mappedBy = "homeStay", fetch = FetchType.LAZY)
-    private List<KhuyenMaiHomeStay> khuyenMaiHomeStays;
+
 
 }

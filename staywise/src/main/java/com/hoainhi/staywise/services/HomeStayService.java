@@ -29,4 +29,9 @@ public interface HomeStayService {
             int trang,
             int kichThuoc
     );
+
+    Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
+            int trang,
+            int kichThuoc
+    );
 }

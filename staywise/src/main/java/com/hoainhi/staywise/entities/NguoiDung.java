@@ -62,4 +62,9 @@ public class NguoiDung {
     )
     private HoSoChuHomeStay hoSoChuHomeStay;
 
+    @OneToMany(
+            mappedBy = "nguoiTao",
+            fetch = FetchType.LAZY
+    )
+    private List<KhuyenMaiPhong> khuyenMaiPhongs;
 }

@@ -101,7 +101,10 @@ public class SecurityConfig {
                                 "/phong/timKiemTheoNgay"
                         ).permitAll()
 
-
+                        .requestMatchers(
+                                "/tienich/timKiem",
+                                "/dichVu/timKiem"
+                        ).permitAll()
                         .anyRequest().authenticated()
                 )
 

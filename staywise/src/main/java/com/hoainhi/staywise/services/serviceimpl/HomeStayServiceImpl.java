@@ -566,4 +566,56 @@ public class HomeStayServiceImpl implements HomeStayService {
         );
     }
 
+    @Override
+    public Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
+            int trang,
+            int kichThuoc
+    ) {
+        Pageable pageable = PageRequest.of(
+                trang,
+                kichThuoc,
+                Sort.by("id").descending()
+        );
+
+        // Chỉ lấy HomeStay đã được Admin duyệt
+        Page<HomeStay> homeStays =
+                homeStayRepository.findByTrangThaiHomeStay(
+                        TrangThaiHomeStay.DA_DUYET,
+                        pageable
+                );
+
+        // Lấy danh sách mã HomeStay
+        List<Long> danhSachMaHomeStay = homeStays.getContent()
+                .stream()
+                .map(HomeStay::getId)
+                .toList();
+
+        // Lấy giá thấp nhất
+        Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
+
+        if (!danhSachMaHomeStay.isEmpty()) {
+            List<Object[]> ketQuaGia =
+                    giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
+                            danhSachMaHomeStay,
+                            TrangThai.DANG_HOAT_DONG,
+                            LocalDateTime.now()
+                    );
+
+            mapGiaThapNhat = ketQuaGia.stream()
+                    .collect(Collectors.toMap(
+                            row -> (Long) row[0],
+                            row -> (BigDecimal) row[1]
+                    ));
+        }
+
+        Map<Long, BigDecimal> finalMapGia = mapGiaThapNhat;
+
+        return homeStays.map(homeStay ->
+                chuyenHomeStaySangDTO(
+                        homeStay,
+                        finalMapGia.get(homeStay.getId())
+                )
+        );
+    }
+
 }
