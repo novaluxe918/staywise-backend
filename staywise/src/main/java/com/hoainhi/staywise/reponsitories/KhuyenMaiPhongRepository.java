@@ -2,6 +2,8 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
 import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +15,11 @@ import java.util.List;
 public interface KhuyenMaiPhongRepository extends JpaRepository<KhuyenMaiPhong, Long> {
 
     List<KhuyenMaiPhong> findByPhong_Id(Long maPhong);
+    Page<KhuyenMaiPhong> findAllByPhong_HomeStay_Id(
+            Long maHomeStay,
+            TrangThaiKhuyenMai trangThai,
+            Pageable pageable
+    );
     List<KhuyenMaiPhong> findByPhong_HomeStay_Id(Long maHomeStay);
     List<KhuyenMaiPhong> findByNguoiTao_Id(Long maNguoiTao);
 
@@ -39,5 +46,25 @@ public interface KhuyenMaiPhongRepository extends JpaRepository<KhuyenMaiPhong, 
             @Param("dangHoatDong") TrangThaiKhuyenMai dangHoatDong,
             @Param("hetHan") TrangThaiKhuyenMai hetHan,
             @Param("thoiDiem") LocalDateTime thoiDiem
+    );
+
+    boolean existsByPhong_IdAndIdNotAndTrangThaiKhuyenMaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqual(
+            Long maPhong,
+            Long id,
+            TrangThaiKhuyenMai trangThai,
+            LocalDateTime ngayKetThuc,
+            LocalDateTime ngayBatDau
+    );
+
+
+    Page<KhuyenMaiPhong> findAllByTrangThaiKhuyenMaiNot(
+            TrangThaiKhuyenMai trangThai,
+            Pageable pageable
+    );
+
+
+    Page<KhuyenMaiPhong> findAllByTrangThaiKhuyenMai(
+            TrangThaiKhuyenMai trangThai,
+            Pageable pageable
     );
 }

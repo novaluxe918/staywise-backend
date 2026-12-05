@@ -47,4 +47,14 @@ public class KhuyenMaiPhong {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "maNguoiTao", nullable = false)
     private NguoiDung nguoiTao;
+
+    @Column(name = "lyDoKiemDuyet", length = 500)
+    private String lyDoKiemDuyet;
+
+    @Column(name = "ngayKiemDuyet")
+    private LocalDateTime ngayKiemDuyet;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "maNguoiKiemDuyet")
+    private NguoiDung nguoiKiemDuyet;
 }

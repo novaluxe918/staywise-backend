@@ -262,7 +262,6 @@ public class PhongServiceImpl implements PhongService {
             danhSachLuu.add(soNguoi);
         }
 
-        // Lưu toàn bộ danh sách
         soNguoiRepository.saveAll(danhSachLuu);
     }
 
@@ -419,20 +418,19 @@ public class PhongServiceImpl implements PhongService {
         LocalDateTime thoiGianTraPhong =
                 ngayTraPhong.atStartOfDay();
 
-        // 3. Tạo Pageable
         Pageable pageable = PageRequest.of(
                 trang,
                 kichThuoc,
                 Sort.by("id").descending()
         );
 
-        // 4. Các trạng thái đặt phòng đang giữ lịch
+
         List<TrangThaiDatPhong> danhSachTrangThai = List.of(
                 TrangThaiDatPhong.CHO_XAC_NHAN,
                 TrangThaiDatPhong.DA_XAC_NHAN
         );
 
-        // 5. Truy vấn phòng theo Homestay, ngày và số người
+
         Page<Phong> pagePhong = phongRepository.timKiemPhongTheoNgay(
                 TrangThaiPhong.HOAT_DONG,
                 maHomeStay,
@@ -446,12 +444,10 @@ public class PhongServiceImpl implements PhongService {
                 pageable
         );
 
-        // 6. Chuyển Phong thành PhongDTO
         return pagePhong.map(phong -> {
 
             PhongDTO dto = new PhongDTO();
 
-            // Thông tin phòng
             dto.setId(phong.getId());
 
             dto.setMaHomeStay(
@@ -472,7 +468,7 @@ public class PhongServiceImpl implements PhongService {
                     ngayTraPhong
             );
 
-            // Danh sách giường
+
             dto.setDanhSachGiuong(
                     phong.getChiTietGiuongs().stream()
                             .map(chiTiet -> {
@@ -497,7 +493,7 @@ public class PhongServiceImpl implements PhongService {
                             .toList()
             );
 
-            // Danh sách sức chứa người
+
             dto.setDanhSachSoNguoi(
                     phong.getSoNguois().stream()
                             .map(soNguoi -> {

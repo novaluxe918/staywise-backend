@@ -4,6 +4,11 @@ import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,9 +28,27 @@ public class KhuyenMaiPhongController {
     }
 
     @GetMapping("/homestay/{maHomeStay}")
-    public List<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(
-            @PathVariable Long maHomeStay) {
+    public Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(
+            @PathVariable Long maHomeStay, @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "5") int kichThuoc) {
 
-        return khuyenMaiPhongService.getKhuyenMaiByHomeStay(maHomeStay);
+        Pageable pageable = PageRequest.of(trang, kichThuoc);
+
+        return khuyenMaiPhongService.getKhuyenMaiByHomeStay(
+                maHomeStay,
+                pageable
+        );
     }
+
+    @DeleteMapping("/xoa/{id}")
+    public ResponseEntity<?> xoaKhuyenMai(@PathVariable Long id){
+        try{
+            khuyenMaiPhongService.xoa(id);
+            return ResponseEntity.ok().body("Xoa thanh cong");
+
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
 }

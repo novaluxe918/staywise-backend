@@ -12,6 +12,8 @@ import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.KhuyenMaiPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
@@ -34,121 +35,155 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
     private NguoiDungRepository nguoiDungRepository;
 
     @Override
-    public String saveKhuyenMai(KhuyenMaiPhongDTO khuyenMaiPhongDTO, Long maHomeStay) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    @Transactional
+    public String saveKhuyenMai(KhuyenMaiPhongDTO dto, Long maHomeStay) {
+        NguoiDung nguoiDung = getAuthenticatedUser();
+        Phong phong = validateAndGetPhong(dto.getMaPhong(), maHomeStay, nguoiDung);
+        validateKhuyenMaiInput(dto);
 
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication.getPrincipal().equals("anonymousUser")) {
+        boolean isUpdate = (dto.getId() != null);
+        KhuyenMaiPhong khuyenMai = isUpdate
+                ? getAndValidateExistingKhuyenMai(dto.getId(), maHomeStay)
+                : createNewKhuyenMai(nguoiDung);
+
+        validateNoOverlap(phong.getId(), dto, khuyenMai.getId());
+
+        mapDtoToEntity(dto, khuyenMai, phong, isUpdate);
+        khuyenMaiPhongRepository.save(khuyenMai);
+
+        return isUpdate
+                ? "Cập nhật chương trình giảm giá thành công!"
+                : "Tạo chương trình giảm giá thành công!";
+    }
+
+
+    private NguoiDung getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
             throw new RuntimeException("Vui lòng đăng nhập!");
         }
-        String email = authentication.getName();
 
-        NguoiDung nguoiDung = nguoiDungRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy người dùng!")
-                );
+        NguoiDung user = nguoiDungRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
 
-        if (nguoiDung.getVaiTro() != VaiTro.ADMIN
-                && nguoiDung.getVaiTro() != VaiTro.OWNER) {
-            throw new RuntimeException(
-                    "Bạn không có quyền tạo chương trình giảm giá!"
-            );
+        if (user.getVaiTro() != VaiTro.ADMIN && user.getVaiTro() != VaiTro.OWNER) {
+            throw new RuntimeException("Bạn không có quyền quản lý chương trình giảm giá!");
         }
+        return user;
+    }
 
-
+    private Phong validateAndGetPhong(Long maPhong, Long maHomeStay, NguoiDung user) {
         if (maHomeStay == null) {
             throw new RuntimeException("Vui lòng chọn HomeStay!");
         }
 
-
-        Phong phong = phongRepository.findById(khuyenMaiPhongDTO.getMaPhong())
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy phòng!")
-                );
-
+        Phong phong = phongRepository.findById(maPhong)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng!"));
 
         if (!phong.getHomeStay().getId().equals(maHomeStay)) {
-            throw new RuntimeException(
-                    "Phòng không thuộc HomeStay đang chọn!"
-            );
+            throw new RuntimeException("Phòng không thuộc HomeStay đang chọn!");
         }
 
-        if (nguoiDung.getVaiTro().name().equals("OWNER")
-                && !phong.getHomeStay().getNguoiDung().getId()
-                .equals(nguoiDung.getId())) {
-
-            throw new RuntimeException(
-                    "Bạn không có quyền quản lý phòng này!"
-            );
+        if (user.getVaiTro() == VaiTro.OWNER
+                && !phong.getHomeStay().getNguoiDung().getId().equals(user.getId())) {
+            throw new RuntimeException("Bạn không có quyền quản lý phòng này!");
         }
+        return phong;
+    }
 
 
-        if (khuyenMaiPhongDTO.getNgayBatDau() == null
-                || khuyenMaiPhongDTO.getNgayKetThuc() == null) {
+    private void validateKhuyenMaiInput(KhuyenMaiPhongDTO dto) {
+        if (dto.getNgayBatDau() == null || dto.getNgayKetThuc() == null) {
             throw new RuntimeException("Vui lòng chọn thời gian giảm giá!");
         }
-
-        if (!khuyenMaiPhongDTO.getNgayBatDau().isBefore(khuyenMaiPhongDTO.getNgayKetThuc())) {
-            throw new RuntimeException(
-                    "Ngày bắt đầu phải trước ngày kết thúc!"
-            );
+        if (!dto.getNgayBatDau().isBefore(dto.getNgayKetThuc())) {
+            throw new RuntimeException("Ngày bắt đầu phải trước ngày kết thúc!");
         }
-
-        if (khuyenMaiPhongDTO.getGiaTriGiam() == null
-                || khuyenMaiPhongDTO.getGiaTriGiam().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new RuntimeException(
-                    "Giá trị giảm phải lớn hơn 0!"
-            );
+        if (dto.getGiaTriGiam() == null || dto.getGiaTriGiam().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá trị giảm phải lớn hơn 0!");
         }
-
-        if (khuyenMaiPhongDTO.getLoaiGiam() == LoaiGiam.PHAN_TRAM
-                && khuyenMaiPhongDTO.getGiaTriGiam().compareTo(
-                new BigDecimal("100")) > 0) {
-
-            throw new RuntimeException(
-                    "Phần trăm giảm không được vượt quá 100%!"
-            );
+        if (dto.getLoaiGiam() == LoaiGiam.PHAN_TRAM
+                && dto.getGiaTriGiam().compareTo(new BigDecimal("100")) > 0) {
+            throw new RuntimeException("Phần trăm giảm không được vượt quá 100%!");
         }
+    }
 
-        boolean biTrung =
-                khuyenMaiPhongRepository
-                        .existsByPhong_IdAndTrangThaiKhuyenMaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqual(
-                                phong.getId(),
-                                TrangThaiKhuyenMai.DANG_HOAT_DONG,
-                                khuyenMaiPhongDTO.getNgayKetThuc(),
-                                khuyenMaiPhongDTO.getNgayBatDau()
-                        );
+    private void validateNoOverlap(Long phongId, KhuyenMaiPhongDTO dto, Long excludeId) {
+        Long idToExclude = (excludeId != null) ? excludeId : -1L;
+
+        boolean biTrung = khuyenMaiPhongRepository
+                .existsByPhong_IdAndIdNotAndTrangThaiKhuyenMaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqual(
+                        phongId,
+                        idToExclude,
+                        TrangThaiKhuyenMai.DANG_HOAT_DONG,
+                        dto.getNgayKetThuc(),
+                        dto.getNgayBatDau()
+                );
 
         if (biTrung) {
-            throw new RuntimeException(
-                    "Phòng đã có chương trình giảm giá trong khoảng thời gian này!"
+            throw new RuntimeException("Phòng đã có chương trình giảm giá trong khoảng thời gian này!");
+        }
+    }
+
+    private KhuyenMaiPhong createNewKhuyenMai(NguoiDung nguoiDung) {
+        KhuyenMaiPhong km = new KhuyenMaiPhong();
+        km.setNguoiTao(nguoiDung);
+        return km;
+    }
+
+    private KhuyenMaiPhong getAndValidateExistingKhuyenMai(Long id, Long maHomeStay) {
+        KhuyenMaiPhong km = khuyenMaiPhongRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khuyến mãi!"));
+
+        if (km.getTrangThaiKhuyenMai() == TrangThaiKhuyenMai.DA_XOA) {
+            throw new RuntimeException("Khuyến mãi đã bị xóa!");
+        }
+        if (!km.getPhong().getHomeStay().getId().equals(maHomeStay)) {
+            throw new RuntimeException("Khuyến mãi không thuộc HomeStay đang chọn!");
+        }
+        return km;
+    }
+
+    private void mapDtoToEntity(KhuyenMaiPhongDTO dto, KhuyenMaiPhong km, Phong phong, boolean isUpdate) {
+        km.setTenKhuyenMai(dto.getTenKhuyenMai());
+        km.setLoaiGiam(dto.getLoaiGiam());
+        km.setGiaTriGiam(dto.getGiaTriGiam());
+        km.setNgayBatDau(dto.getNgayBatDau());
+        km.setNgayKetThuc(dto.getNgayKetThuc());
+        km.setPhong(phong);
+
+        if (!isUpdate) {
+            km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.DANG_HOAT_DONG);
+        } else if (km.getTrangThaiKhuyenMai() != TrangThaiKhuyenMai.KHONG_HOAT_DONG) {
+            km.setTrangThaiKhuyenMai(
+                    dto.getNgayKetThuc().isAfter(LocalDateTime.now())
+                            ? TrangThaiKhuyenMai.DANG_HOAT_DONG
+                            : TrangThaiKhuyenMai.HET_HAN
             );
         }
-
-        KhuyenMaiPhong khuyenMai = new KhuyenMaiPhong();
-
-        khuyenMai.setTenKhuyenMai(khuyenMaiPhongDTO.getTenKhuyenMai());
-        khuyenMai.setLoaiGiam(khuyenMaiPhongDTO.getLoaiGiam());
-        khuyenMai.setGiaTriGiam(khuyenMaiPhongDTO.getGiaTriGiam());
-        khuyenMai.setNgayBatDau(khuyenMaiPhongDTO.getNgayBatDau());
-        khuyenMai.setNgayKetThuc(khuyenMaiPhongDTO.getNgayKetThuc());
-
-        khuyenMai.setTrangThaiKhuyenMai(
-                TrangThaiKhuyenMai.DANG_HOAT_DONG
-        );
-
-        khuyenMai.setPhong(phong);
-        khuyenMai.setNguoiTao(nguoiDung);
-
-        khuyenMaiPhongRepository.save(khuyenMai);
-
-        return "Tạo chương trình giảm giá thành công!";
     }
 
     @Override
-    public List<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay) {
-        return List.of();
+    public Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay, Pageable pageable) {
+        Page<KhuyenMaiPhong> danhSach = khuyenMaiPhongRepository.findAllByPhong_HomeStay_Id(
+                maHomeStay, TrangThaiKhuyenMai.DA_XOA, pageable
+        );
+
+        return danhSach.map(km -> {
+            KhuyenMaiPhongDTO dto = new KhuyenMaiPhongDTO();
+
+            dto.setId(km.getId());
+            dto.setMaPhong(km.getPhong().getId());
+            dto.setTenPhong(km.getPhong().getTenPhong());
+            dto.setTenKhuyenMai(km.getTenKhuyenMai());
+            dto.setLoaiGiam(km.getLoaiGiam());
+            dto.setGiaTriGiam(km.getGiaTriGiam());
+            dto.setNgayBatDau(km.getNgayBatDau());
+            dto.setNgayKetThuc(km.getNgayKetThuc());
+            dto.setTrangThaiKhuyenMai(km.getTrangThaiKhuyenMai());
+
+            return dto;
+        });
     }
 
     @Scheduled(fixedDelay = 60000)
@@ -166,6 +201,16 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
                     "Đã tự động cập nhật " + soLuong + " khuyến mãi hết hạn."
             );
         }
+    }
+
+    @Override
+    public void xoa(Long id) {
+        KhuyenMaiPhong khuyenMai = khuyenMaiPhongRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khuyến mãi"));
+
+        khuyenMai.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.DA_XOA);
+
+        khuyenMaiPhongRepository.save(khuyenMai);
     }
 
 

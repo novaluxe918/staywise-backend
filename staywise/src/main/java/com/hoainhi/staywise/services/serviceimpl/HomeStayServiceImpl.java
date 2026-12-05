@@ -28,10 +28,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -200,142 +197,109 @@ public class HomeStayServiceImpl implements HomeStayService {
     }
 
 
-
     @Override
     @Transactional
-    public String saveHomeStay(
-            HomeStayDTO dto,
-            List<MultipartFile> files, Long maChuHomeStay) throws IOException {
-        boolean themMoi = dto.getId() == null;
-        NguoiDung nguoiDung = nguoiDungRepository.findByIdAndVaiTro(maChuHomeStay, VaiTro.OWNER).orElseThrow(
-                () -> new RuntimeException("Khong tim thay chu HomeStay")
-        );
-        HomeStay homeStay;
-        if (themMoi) {
-            // 1. Thêm mới HomeStay
-            Set<ConstraintViolation<HomeStayDTO>> violations =
-                    validator.validate(dto);
+    public String saveHomeStay(HomeStayDTO dto, List<MultipartFile> files, Long maChuHomeStay) throws IOException {
+        boolean isCreate = (dto.getId() == null);
+        NguoiDung chuHomeStay = nguoiDungRepository.findByIdAndVaiTro(maChuHomeStay, VaiTro.OWNER)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy chủ HomeStay"));
 
-            if (!violations.isEmpty()) {
-                throw new ConstraintViolationException(violations);
-            }
+        HomeStay homeStay = isCreate
+                ? createNewHomeStay(dto, chuHomeStay)
+                : updateExistingHomeStay(dto, maChuHomeStay);
 
-            homeStay = new HomeStay();
-
-            BeanUtils.copyProperties(dto, homeStay);
-
-            homeStay.setNguoiDung(nguoiDung);
-            homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.CHO_DUYET);
-            homeStay.setNgayDangKy(LocalDate.now());
-
-        } else {
-            // 2. Tìm HomeStay cần cập nhật
-            homeStay = homeStayRepository.findById(dto.getId())
-                    .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy HomeStay!"));
-
-            // Kiểm tra đúng chủ sở hữu
-            if (!homeStay.getNguoiDung().getId().equals(maChuHomeStay)) {
-                throw new RuntimeException(
-                        "Bạn không có quyền cập nhật HomeStay này!");
-            }
-
-            // Cập nhật thông tin
-            if (dto.getTenHomeStay() != null) {
-                homeStay.setTenHomeStay(dto.getTenHomeStay());
-            }
-
-            if (dto.getMoTa() != null) {
-                homeStay.setMoTa(dto.getMoTa());
-            }
-
-            if (dto.getPhuongXa() != null) {
-                homeStay.setPhuongXa(dto.getPhuongXa());
-            }
-
-
-            if (dto.getTinhThanh() != null) {
-                homeStay.setTinhThanh(dto.getTinhThanh());
-            }
-
-            if (dto.getEmail() != null) {
-                homeStay.setEmail(dto.getEmail());
-            }
-
-            if (dto.getDiaChi() != null) {
-                homeStay.setDiaChi(dto.getDiaChi());
-            }
-
-            if (dto.getSoDienThoai() != null) {
-                homeStay.setSoDienThoai(dto.getSoDienThoai());
-            }
-        }
-
-        // 3. Lưu HomeStay
         homeStayRepository.save(homeStay);
 
-        Long maHomeStay = homeStay.getId();
 
-        if (Boolean.TRUE.equals(dto.getCapNhatTienIchHS())) {
-
-
-            tienIchHomeStayRepository.deleteByHomeStay_Id(maHomeStay);
+        updateTienIch(dto, homeStay);
+        updateDichVu(dto, homeStay);
 
 
-            List<Long> danhSachTienIch =
-                    dto.getDanhSachTienIchHS() != null
-                            ? dto.getDanhSachTienIchHS()
-                            : List.of();
-
-            for (Long item : danhSachTienIch) {
-
-                TienIch tienIch = tienIchRepository.findById(item)
-                        .orElseThrow(() ->
-                                new RuntimeException("Không tìm thấy tiện ích " + item));
-
-                TienIchHomeStay tienIchHomeStay = new TienIchHomeStay();
-                tienIchHomeStay.setHomeStay(homeStay);
-                tienIchHomeStay.setTienIch(tienIch);
-
-                tienIchHomeStayRepository.save(tienIchHomeStay);
-            }
-        }
-
-        if (Boolean.TRUE.equals(dto.getCapNhatDichVuHS())) {
-
-            // Xóa toàn bộ dịch vụ cũ
-            homeStayDichVuRepository.deleteByHomeStay_Id(maHomeStay);
-
-            List<Long> danhSachDichVu =
-                    dto.getDanhSachDichVuHS() != null
-                            ? dto.getDanhSachDichVuHS()
-                            : List.of();
-
-            for (Long item : danhSachDichVu) {
-
-                DichVu dichVu = dichVuRepository.findById(item)
-                        .orElseThrow(() ->
-                                new RuntimeException("Không tìm thấy dịch vụ " + item));
-
-                HomeStayDichVu stayDichVu = new HomeStayDichVu();
-                stayDichVu.setHomeStay(homeStay);
-                stayDichVu.setDichVu(dichVu);
-
-                homeStayDichVuRepository.save(stayDichVu);
-            }
-        }
-
-        // Lưu hình ảnh
         if (files != null && !files.isEmpty()) {
-            hinhAnhHomeStaySevice.themAnh(files, maHomeStay);
+            hinhAnhHomeStaySevice.themAnh(files, homeStay.getId());
         }
 
+        return isCreate
+                ? "Đăng ký HomeStay thành công, đang chờ Admin phê duyệt!"
+                : "Cập nhật thông tin HomeStay thành công!";
+    }
 
-        if (dto.getId() == null) {
-            return "Đăng ký HomeStay thành công, đang chờ Admin phê duyệt!";
+
+    private HomeStay createNewHomeStay(HomeStayDTO dto, NguoiDung chuHomeStay) {
+        Set<ConstraintViolation<HomeStayDTO>> violations = validator.validate(dto);
+        if (!violations.isEmpty()) {
+            throw new ConstraintViolationException(violations);
         }
 
-        return "Cập nhật thông tin HomeStay thành công!";
+        HomeStay homeStay = new HomeStay();
+        BeanUtils.copyProperties(dto, homeStay);
+        homeStay.setNguoiDung(chuHomeStay);
+        homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.CHO_DUYET);
+        homeStay.setNgayDangKy(LocalDate.now());
+        return homeStay;
+    }
+
+    private HomeStay updateExistingHomeStay(HomeStayDTO dto, Long maChuHomeStay) {
+        HomeStay homeStay = homeStayRepository.findById(dto.getId())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy HomeStay!"));
+
+        if (!homeStay.getNguoiDung().getId().equals(maChuHomeStay)) {
+            throw new RuntimeException("Bạn không có quyền cập nhật HomeStay này!");
+        }
+
+        Optional.ofNullable(dto.getTenHomeStay()).ifPresent(homeStay::setTenHomeStay);
+        Optional.ofNullable(dto.getMoTa()).ifPresent(homeStay::setMoTa);
+        Optional.ofNullable(dto.getPhuongXa()).ifPresent(homeStay::setPhuongXa);
+        Optional.ofNullable(dto.getTinhThanh()).ifPresent(homeStay::setTinhThanh);
+        Optional.ofNullable(dto.getEmail()).ifPresent(homeStay::setEmail);
+        Optional.ofNullable(dto.getDiaChi()).ifPresent(homeStay::setDiaChi);
+        Optional.ofNullable(dto.getSoDienThoai()).ifPresent(homeStay::setSoDienThoai);
+
+        return homeStay;
+    }
+
+    private void updateTienIch(HomeStayDTO dto, HomeStay homeStay) {
+        if (!Boolean.TRUE.equals(dto.getCapNhatTienIchHS())) return;
+
+        tienIchHomeStayRepository.deleteByHomeStay_Id(homeStay.getId());
+        List<Long> ids = dto.getDanhSachTienIchHS();
+        if (ids == null || ids.isEmpty()) return;
+
+        List<TienIch> tienIchList = tienIchRepository.findAllById(ids);
+        if (tienIchList.size() != ids.size()) {
+            throw new RuntimeException("Một hoặc nhiều tiện ích không tồn tại!");
+        }
+
+        List<TienIchHomeStay> entities = tienIchList.stream().map(ti -> {
+            TienIchHomeStay entity = new TienIchHomeStay();
+            entity.setHomeStay(homeStay);
+            entity.setTienIch(ti);
+            return entity;
+        }).toList();
+
+        tienIchHomeStayRepository.saveAll(entities);
+    }
+
+    private void updateDichVu(HomeStayDTO dto, HomeStay homeStay) {
+        if (!Boolean.TRUE.equals(dto.getCapNhatDichVuHS())) return;
+
+        homeStayDichVuRepository.deleteByHomeStay_Id(homeStay.getId());
+        List<Long> ids = dto.getDanhSachDichVuHS();
+        if (ids == null || ids.isEmpty()) return;
+
+        List<DichVu> dichVuList = dichVuRepository.findAllById(ids);
+        if (dichVuList.size() != ids.size()) {
+            throw new RuntimeException("Một hoặc nhiều dịch vụ không tồn tại!");
+        }
+
+        List<HomeStayDichVu> entities = dichVuList.stream().map(dv -> {
+            HomeStayDichVu entity = new HomeStayDichVu();
+            entity.setHomeStay(homeStay);
+            entity.setDichVu(dv);
+            return entity;
+        }).toList();
+
+        homeStayDichVuRepository.saveAll(entities);
     }
 
 

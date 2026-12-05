@@ -1,13 +1,18 @@
 package com.hoainhi.staywise.services;
 
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
+import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface KhuyenMaiPhongService {
     String saveKhuyenMai(KhuyenMaiPhongDTO khuyenMaiPhongDTO, Long maHomeStay);
 
-    List<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay);
+    Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay, Pageable pageable);
 
     void tuDongCapNhatKhuyenMaiHetHan();
+    void xoa(Long id);
 }
