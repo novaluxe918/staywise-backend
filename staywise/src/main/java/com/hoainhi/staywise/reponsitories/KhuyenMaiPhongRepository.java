@@ -1,7 +1,9 @@
 package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
+import com.hoainhi.staywise.enums.TrangThaiHomeStay;
 import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
+import com.hoainhi.staywise.enums.TrangThaiPhong;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -46,6 +48,25 @@ public interface KhuyenMaiPhongRepository extends JpaRepository<KhuyenMaiPhong, 
             @Param("dangHoatDong") TrangThaiKhuyenMai dangHoatDong,
             @Param("hetHan") TrangThaiKhuyenMai hetHan,
             @Param("thoiDiem") LocalDateTime thoiDiem
+    );
+
+    @Query("""
+    SELECT km
+    FROM KhuyenMaiPhong km
+    JOIN km.phong p
+    JOIN p.homeStay hs
+    WHERE km.trangThaiKhuyenMai = :trangThaiKM
+      AND km.ngayBatDau <= :thoiDiem
+      AND km.ngayKetThuc > :thoiDiem
+      AND p.trangThaiPhong = :trangThaiPhong
+      AND hs.trangThaiHomeStay = :trangThaiHomeStay
+""")
+    Page<KhuyenMaiPhong> findUuDaiClient(
+            @Param("trangThaiKM") TrangThaiKhuyenMai trangThaiKM,
+            @Param("thoiDiem") LocalDateTime thoiDiem,
+            @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
+            @Param("trangThaiHomeStay") TrangThaiHomeStay trangThaiHomeStay,
+            Pageable pageable
     );
 
     boolean existsByPhong_IdAndIdNotAndTrangThaiKhuyenMaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqual(

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GiaPhongRepository extends JpaRepository<GiaPhong, Long> {
@@ -54,5 +55,13 @@ public interface GiaPhongRepository extends JpaRepository<GiaPhong, Long> {
             @Param("danhSachMaHomeStay") List<Long> danhSachMaHomeStay,
             @Param("trangThai") TrangThai trangThai,
             @Param("thoiDiem") LocalDateTime thoiDiem
+    );
+
+    Optional<GiaPhong>
+    findFirstByPhong_IdAndTrangThaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqualOrderByNgayBatDauDesc(
+            Long maPhong,
+            TrangThai trangThai,
+            LocalDateTime thoiDiemBatDau,
+            LocalDateTime thoiDiemKetThuc
     );
 }

@@ -1,15 +1,10 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
-import com.hoainhi.staywise.entities.KhuyenMaiPhong;
-import com.hoainhi.staywise.entities.NguoiDung;
-import com.hoainhi.staywise.entities.Phong;
-import com.hoainhi.staywise.enums.LoaiGiam;
-import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
-import com.hoainhi.staywise.enums.VaiTro;
-import com.hoainhi.staywise.reponsitories.KhuyenMaiPhongRepository;
-import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
-import com.hoainhi.staywise.reponsitories.PhongRepository;
+import com.hoainhi.staywise.dtos.UuDaiClientDTO;
+import com.hoainhi.staywise.entities.*;
+import com.hoainhi.staywise.enums.*;
+import com.hoainhi.staywise.reponsitories.*;
 import com.hoainhi.staywise.services.KhuyenMaiPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Service
@@ -33,6 +29,12 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
     @Autowired
     private NguoiDungRepository nguoiDungRepository;
+
+    @Autowired
+    private GiaPhongRepository giaPhongRepository;
+
+    @Autowired
+    private HinhAnhHomeStayRepository hinhAnhHomeStayRepository;
 
     @Override
     @Transactional
@@ -323,7 +325,7 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
             km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.HET_HAN);
         }
 
-        // Xóa thông tin kiểm duyệt cũ
+
         km.setLyDoKiemDuyet(null);
         km.setNgayKiemDuyet(null);
         km.setNguoiKiemDuyet(null);
@@ -332,5 +334,103 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
         return "Mở khóa khuyến mãi thành công!";
     }
+
+    private BigDecimal tinhGiaSauGiam(
+            BigDecimal giaGoc,
+            LoaiGiam loaiGiam,
+            BigDecimal giaTriGiam
+    ) {
+        BigDecimal giaSauGiam;
+
+        if (loaiGiam == LoaiGiam.PHAN_TRAM) {
+            BigDecimal phanTramConLai =
+                    new BigDecimal("100").subtract(giaTriGiam);
+
+            giaSauGiam = giaGoc
+                    .multiply(phanTramConLai)
+                    .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+
+        } else {
+            giaSauGiam = giaGoc.subtract(giaTriGiam);
+        }
+
+        return giaSauGiam.max(BigDecimal.ZERO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UuDaiClientDTO> getDanhSachUuDaiClient(Pageable pageable) {
+
+        LocalDateTime now = LocalDateTime.now();
+
+        Page<KhuyenMaiPhong> danhSach =
+                khuyenMaiPhongRepository.findUuDaiClient(
+                        TrangThaiKhuyenMai.DANG_HOAT_DONG,
+                        now,
+                        TrangThaiPhong.HOAT_DONG,
+                        TrangThaiHomeStay.DA_DUYET,
+                        pageable
+                );
+
+        return danhSach.map(km -> {
+
+            Phong phong = km.getPhong();
+
+
+            GiaPhong giaPhong = giaPhongRepository
+                    .findFirstByPhong_IdAndTrangThaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqualOrderByNgayBatDauDesc(
+                            phong.getId(),
+                            TrangThai.DANG_HOAT_DONG,
+                            now,
+                            now
+                    )
+                    .orElse(null);
+
+            // Lấy ảnh đại diện Homestay
+            Long maHomeStay = phong.getHomeStay().getId();
+
+            String anhDaiDien = hinhAnhHomeStayRepository
+                    .findFirstByHomeStay_IdAndLaAnhDaiDienTrue(maHomeStay)
+                    .map(HinhAnhHomeStay::getDuongDan)
+                    .orElse(null);
+
+            // Tạo DTO
+            UuDaiClientDTO dto = new UuDaiClientDTO();
+
+            dto.setId(km.getId());
+            dto.setTenKhuyenMai(km.getTenKhuyenMai());
+
+            dto.setMaPhong(phong.getId());
+            dto.setTenPhong(phong.getTenPhong());
+
+            dto.setMaHomeStay(maHomeStay);
+            dto.setTenHomeStay(phong.getHomeStay().getTenHomeStay());
+            dto.setAnhDaiDienHomeStay(anhDaiDien);
+
+            dto.setLoaiGiam(km.getLoaiGiam());
+            dto.setGiaTriGiam(km.getGiaTriGiam());
+
+            dto.setNgayBatDau(km.getNgayBatDau());
+            dto.setNgayKetThuc(km.getNgayKetThuc());
+
+            if (giaPhong != null && giaPhong.getGiaPhong() != null) {
+
+                BigDecimal giaGoc = giaPhong.getGiaPhong();
+
+                BigDecimal giaSauGiam = tinhGiaSauGiam(
+                        giaGoc,
+                        km.getLoaiGiam(),
+                        km.getGiaTriGiam()
+                );
+
+                dto.setGiaGoc(giaGoc);
+                dto.setGiaSauGiam(giaSauGiam);
+            }
+
+            return dto;
+        });
+    }
+
+
 
 }

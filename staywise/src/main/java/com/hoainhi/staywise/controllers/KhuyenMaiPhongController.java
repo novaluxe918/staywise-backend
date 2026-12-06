@@ -1,12 +1,15 @@
 package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
+import com.hoainhi.staywise.dtos.UuDaiClientDTO;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +52,21 @@ public class KhuyenMaiPhongController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
+    }
+
+    @GetMapping("/uu-dai")
+    public ResponseEntity<Page<UuDaiClientDTO>> getDanhSachUuDaiClient(
+            @PageableDefault(
+                    page = 0,
+                    size = 12,
+                    sort = "ngayBatDau",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
+    ) {
+        Page<UuDaiClientDTO> result =
+                khuyenMaiPhongService.getDanhSachUuDaiClient(pageable);
+
+        return ResponseEntity.ok(result);
     }
 
 }

@@ -1,6 +1,7 @@
 package com.hoainhi.staywise.services;
 
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
+import com.hoainhi.staywise.dtos.UuDaiClientDTO;
 import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,4 +24,6 @@ public interface KhuyenMaiPhongService {
     String khoaKhuyenMai(Long id, String lyDo);
 
     String moKhoaKhuyenMai(Long id);
+
+    Page<UuDaiClientDTO> getDanhSachUuDaiClient(Pageable pageable);
 }
