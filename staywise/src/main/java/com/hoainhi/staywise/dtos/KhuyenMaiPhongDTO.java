@@ -38,4 +38,13 @@ public class KhuyenMaiPhongDTO {
 
     private TrangThaiKhuyenMai trangThaiKhuyenMai;
 
+
+    private String lyDoKiemDuyet;
+
+    private LocalDateTime ngayKiemDuyet;
+
+    private Long maNguoiKiemDuyet;
+
+    private String tenNguoiKiemDuyet;
+
 }

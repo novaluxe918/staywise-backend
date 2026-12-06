@@ -88,6 +88,8 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
                 && !phong.getHomeStay().getNguoiDung().getId().equals(user.getId())) {
             throw new RuntimeException("Bạn không có quyền quản lý phòng này!");
         }
+
+
         return phong;
     }
 
@@ -141,6 +143,12 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
         if (!km.getPhong().getHomeStay().getId().equals(maHomeStay)) {
             throw new RuntimeException("Khuyến mãi không thuộc HomeStay đang chọn!");
         }
+
+        if (km.getTrangThaiKhuyenMai() == TrangThaiKhuyenMai.BI_KHOA) {
+            throw new RuntimeException(
+                    "Khuyến mãi đã bị ADMIN khóa, bạn không thể chỉnh sửa!"
+            );
+        }
         return km;
     }
 
@@ -154,7 +162,11 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
         if (!isUpdate) {
             km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.DANG_HOAT_DONG);
-        } else if (km.getTrangThaiKhuyenMai() != TrangThaiKhuyenMai.KHONG_HOAT_DONG) {
+
+        } else if (km.getTrangThaiKhuyenMai() == TrangThaiKhuyenMai.KHONG_HOAT_DONG) {
+            km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.KHONG_HOAT_DONG);
+
+        } else {
             km.setTrangThaiKhuyenMai(
                     dto.getNgayKetThuc().isAfter(LocalDateTime.now())
                             ? TrangThaiKhuyenMai.DANG_HOAT_DONG
@@ -165,7 +177,7 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
     @Override
     public Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay, Pageable pageable) {
-        Page<KhuyenMaiPhong> danhSach = khuyenMaiPhongRepository.findAllByPhong_HomeStay_Id(
+        Page<KhuyenMaiPhong> danhSach = khuyenMaiPhongRepository.findAllByPhong_HomeStay_IdAndTrangThaiKhuyenMaiNot(
                 maHomeStay, TrangThaiKhuyenMai.DA_XOA, pageable
         );
 
@@ -181,7 +193,13 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
             dto.setNgayBatDau(km.getNgayBatDau());
             dto.setNgayKetThuc(km.getNgayKetThuc());
             dto.setTrangThaiKhuyenMai(km.getTrangThaiKhuyenMai());
+            dto.setLyDoKiemDuyet(km.getLyDoKiemDuyet());
+            dto.setNgayKiemDuyet(km.getNgayKiemDuyet());
 
+            if (km.getNguoiKiemDuyet() != null) {
+                dto.setMaNguoiKiemDuyet(km.getNguoiKiemDuyet().getId());
+                dto.setTenNguoiKiemDuyet(km.getNguoiKiemDuyet().getHoTen());
+            }
             return dto;
         });
     }
@@ -213,5 +231,106 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
         khuyenMaiPhongRepository.save(khuyenMai);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<KhuyenMaiPhongDTO> getAllKhuyenMai(Pageable pageable) {
+        NguoiDung admin = getAuthenticatedUser();
+
+        if (admin.getVaiTro() != VaiTro.ADMIN) {
+            throw new RuntimeException("Chỉ ADMIN mới có quyền này!");
+        }
+
+        Page<KhuyenMaiPhong> danhSach =
+                khuyenMaiPhongRepository.findAllByTrangThaiKhuyenMaiNot(
+                        TrangThaiKhuyenMai.DA_XOA,
+                        pageable
+                );
+
+        return danhSach.map(km -> {
+            KhuyenMaiPhongDTO dto = new KhuyenMaiPhongDTO();
+
+            dto.setId(km.getId());
+            dto.setMaPhong(km.getPhong().getId());
+            dto.setTenPhong(km.getPhong().getTenPhong());
+            dto.setTenKhuyenMai(km.getTenKhuyenMai());
+            dto.setLoaiGiam(km.getLoaiGiam());
+            dto.setGiaTriGiam(km.getGiaTriGiam());
+            dto.setNgayBatDau(km.getNgayBatDau());
+            dto.setNgayKetThuc(km.getNgayKetThuc());
+            dto.setTrangThaiKhuyenMai(km.getTrangThaiKhuyenMai());
+            dto.setLyDoKiemDuyet(km.getLyDoKiemDuyet());
+            dto.setNgayKiemDuyet(km.getNgayKiemDuyet());
+
+            if (km.getNguoiKiemDuyet() != null) {
+                dto.setMaNguoiKiemDuyet(km.getNguoiKiemDuyet().getId());
+                dto.setTenNguoiKiemDuyet(km.getNguoiKiemDuyet().getHoTen());
+            }
+            return dto;
+        });
+    }
+
+    @Override
+    @Transactional
+    public String khoaKhuyenMai(Long id, String lyDo) {
+        NguoiDung admin = getAuthenticatedUser();
+
+        if (admin.getVaiTro() != VaiTro.ADMIN) {
+            throw new RuntimeException("Chỉ ADMIN mới có quyền khóa!");
+        }
+
+        if (lyDo == null || lyDo.trim().isEmpty()) {
+            throw new RuntimeException("Vui lòng nhập lý do khóa!");
+        }
+
+        KhuyenMaiPhong km = khuyenMaiPhongRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khuyến mãi!"));
+
+        if (km.getTrangThaiKhuyenMai() != TrangThaiKhuyenMai.DANG_HOAT_DONG) {
+            throw new RuntimeException(
+                    "Chỉ có thể khóa khuyến mãi đang hoạt động!"
+            );
+        }
+
+        km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.BI_KHOA);
+        km.setLyDoKiemDuyet(lyDo.trim());
+        km.setNgayKiemDuyet(LocalDateTime.now());
+        km.setNguoiKiemDuyet(admin);
+
+        khuyenMaiPhongRepository.save(km);
+
+        return "Khóa khuyến mãi thành công!";
+    }
+
+    @Override
+    @Transactional
+    public String moKhoaKhuyenMai(Long id) {
+        NguoiDung admin = getAuthenticatedUser();
+
+        if (admin.getVaiTro() != VaiTro.ADMIN) {
+            throw new RuntimeException("Chỉ ADMIN mới có quyền mở khóa!");
+        }
+
+        KhuyenMaiPhong km = khuyenMaiPhongRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy khuyến mãi!"));
+
+        if (km.getTrangThaiKhuyenMai() != TrangThaiKhuyenMai.BI_KHOA) {
+            throw new RuntimeException("Khuyến mãi hiện không bị khóa!");
+        }
+
+        if (km.getNgayKetThuc().isAfter(LocalDateTime.now())) {
+            km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.DANG_HOAT_DONG);
+        } else {
+            km.setTrangThaiKhuyenMai(TrangThaiKhuyenMai.HET_HAN);
+        }
+
+        // Xóa thông tin kiểm duyệt cũ
+        km.setLyDoKiemDuyet(null);
+        km.setNgayKiemDuyet(null);
+        km.setNguoiKiemDuyet(null);
+
+        khuyenMaiPhongRepository.save(km);
+
+        return "Mở khóa khuyến mãi thành công!";
+    }
 
 }

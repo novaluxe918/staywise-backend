@@ -15,4 +15,12 @@ public interface KhuyenMaiPhongService {
 
     void tuDongCapNhatKhuyenMaiHetHan();
     void xoa(Long id);
+
+
+    Page<KhuyenMaiPhongDTO> getAllKhuyenMai(Pageable pageable);
+
+
+    String khoaKhuyenMai(Long id, String lyDo);
+
+    String moKhoaKhuyenMai(Long id);
 }

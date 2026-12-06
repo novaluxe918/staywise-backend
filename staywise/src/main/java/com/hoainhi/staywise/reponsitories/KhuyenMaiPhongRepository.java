@@ -15,7 +15,7 @@ import java.util.List;
 public interface KhuyenMaiPhongRepository extends JpaRepository<KhuyenMaiPhong, Long> {
 
     List<KhuyenMaiPhong> findByPhong_Id(Long maPhong);
-    Page<KhuyenMaiPhong> findAllByPhong_HomeStay_Id(
+    Page<KhuyenMaiPhong> findAllByPhong_HomeStay_IdAndTrangThaiKhuyenMaiNot(
             Long maHomeStay,
             TrangThaiKhuyenMai trangThai,
             Pageable pageable

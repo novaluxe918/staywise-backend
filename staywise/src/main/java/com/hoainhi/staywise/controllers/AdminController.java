@@ -4,9 +4,11 @@ import com.hoainhi.staywise.dtos.CapNhatTrangThaiXacMinhDTO;
 import com.hoainhi.staywise.response.NguoiDungResponseDTO;
 import com.hoainhi.staywise.dtos.TuChoiHomeStayDTO;
 import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
+import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.NguoiDungServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +23,9 @@ public class AdminController {
 
     @Autowired
     private NguoiDungServiceImpl nguoiDungService;
+
+    @Autowired
+    private KhuyenMaiPhongServiceImpl khuyenMaiPhongService;
 
     @PutMapping("/duyet/{id}")
     public ResponseEntity<?> duyetHomeStay(@PathVariable Long id){
@@ -99,6 +104,30 @@ public class AdminController {
 
         return ResponseEntity.ok(
                 "Đã tạm ngưng kinh doanh HomeStay"
+        );
+    }
+
+    @GetMapping("/danh-sach")
+    public ResponseEntity<?> getAllKhuyenMai(Pageable pageable) {
+        return ResponseEntity.ok(
+                khuyenMaiPhongService.getAllKhuyenMai(pageable)
+        );
+    }
+
+    @PutMapping("/khoa/{id}")
+    public ResponseEntity<?> khoaKhuyenMai(
+            @PathVariable Long id,
+            @RequestParam String lyDo
+    ) {
+        return ResponseEntity.ok(
+                khuyenMaiPhongService.khoaKhuyenMai(id, lyDo)
+        );
+    }
+
+    @PutMapping("/mo-khoa/{id}")
+    public ResponseEntity<?> moKhoaKhuyenMai(@PathVariable Long id) {
+        return ResponseEntity.ok(
+                khuyenMaiPhongService.moKhoaKhuyenMai(id)
         );
     }
 }
