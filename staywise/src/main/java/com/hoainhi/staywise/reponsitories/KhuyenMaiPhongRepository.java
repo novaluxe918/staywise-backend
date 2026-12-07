@@ -69,6 +69,27 @@ public interface KhuyenMaiPhongRepository extends JpaRepository<KhuyenMaiPhong, 
             Pageable pageable
     );
 
+
+    @Query("""
+    SELECT km
+    FROM KhuyenMaiPhong km
+    JOIN FETCH km.phong p
+    JOIN FETCH p.homeStay hs
+    WHERE km.trangThaiKhuyenMai = :trangThaiKM
+      AND km.ngayBatDau <= :thoiDiem
+      AND km.ngayKetThuc > :thoiDiem
+      AND p.trangThaiPhong = :trangThaiPhong
+      AND hs.trangThaiHomeStay = :trangThaiHomeStay
+""")
+    List<KhuyenMaiPhong> findAllUuDaiHomestay(
+            @Param("trangThaiKM") TrangThaiKhuyenMai trangThaiKM,
+            @Param("thoiDiem") LocalDateTime thoiDiem,
+            @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
+            @Param("trangThaiHomeStay") TrangThaiHomeStay trangThaiHomeStay
+    );
+
+
+
     boolean existsByPhong_IdAndIdNotAndTrangThaiKhuyenMaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqual(
             Long maPhong,
             Long id,

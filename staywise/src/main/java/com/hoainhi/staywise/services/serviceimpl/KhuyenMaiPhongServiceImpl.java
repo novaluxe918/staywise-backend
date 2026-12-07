@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
+import com.hoainhi.staywise.dtos.HomeStayUuDaiDTO;
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
 import com.hoainhi.staywise.dtos.UuDaiClientDTO;
 import com.hoainhi.staywise.entities.*;
@@ -8,6 +9,7 @@ import com.hoainhi.staywise.reponsitories.*;
 import com.hoainhi.staywise.services.KhuyenMaiPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
@@ -17,7 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
@@ -357,11 +364,16 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
         return giaSauGiam.max(BigDecimal.ZERO);
     }
 
+
     @Override
     @Transactional(readOnly = true)
     public Page<UuDaiClientDTO> getDanhSachUuDaiClient(Pageable pageable) {
 
+        // Khuyến mãi vẫn kiểm tra theo ngày giờ
         LocalDateTime now = LocalDateTime.now();
+
+        // Giá phòng chỉ kiểm tra theo ngày
+        LocalDate ngayHienTai = LocalDate.now();
 
         Page<KhuyenMaiPhong> danhSach =
                 khuyenMaiPhongRepository.findUuDaiClient(
@@ -376,14 +388,15 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
             Phong phong = km.getPhong();
 
-
+            // Lấy giá phòng đang có hiệu lực theo ngày
             GiaPhong giaPhong = giaPhongRepository
-                    .findFirstByPhong_IdAndTrangThaiAndNgayBatDauLessThanEqualAndNgayKetThucGreaterThanEqualOrderByNgayBatDauDesc(
+                    .findGiaPhongHienHanhTheoPhong(
                             phong.getId(),
                             TrangThai.DANG_HOAT_DONG,
-                            now,
-                            now
+                            ngayHienTai
                     )
+                    .stream()
+                    .findFirst()
                     .orElse(null);
 
             // Lấy ảnh đại diện Homestay
@@ -431,6 +444,141 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
         });
     }
 
+
+    private Map<Long, BigDecimal> getMapGiaPhongHienHanh(
+            List<KhuyenMaiPhong> khuyenMais,
+            LocalDate ngayHienTai
+    ) {
+
+        List<Long> maPhongs = khuyenMais.stream()
+                .map(km -> km.getPhong().getId())
+                .distinct()
+                .toList();
+
+        return giaPhongRepository
+                .findGiaPhongHienHanhTheoDanhSachPhong(
+                        maPhongs,
+                        TrangThai.DANG_HOAT_DONG,
+                        ngayHienTai
+                )
+                .stream()
+                .filter(gp -> gp.getGiaPhong() != null)
+                .collect(Collectors.toMap(
+                        gp -> gp.getPhong().getId(),
+                        GiaPhong::getGiaPhong,
+                        (giaMoiNhat, giaCu) -> giaMoiNhat
+                ));
+    }
+
+
+    private HomeStayUuDaiDTO mapToDto(KhuyenMaiPhong km, BigDecimal giaGoc) {
+        Phong phong = km.getPhong();
+        BigDecimal giaSauGiam = tinhGiaSauGiam(giaGoc, km.getLoaiGiam(), km.getGiaTriGiam());
+
+        BigDecimal phanTramTietKiem = (giaGoc.compareTo(BigDecimal.ZERO) > 0)
+                ? giaGoc.subtract(giaSauGiam).multiply(BigDecimal.valueOf(100)).divide(giaGoc, 2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        HomeStayUuDaiDTO dto = new HomeStayUuDaiDTO();
+        dto.setId(phong.getHomeStay().getId());
+        dto.setTenHomeStay(phong.getHomeStay().getTenHomeStay());
+        dto.setDiaChi(phong.getHomeStay().getDiaChi());
+        dto.setMaPhong(phong.getId());
+        dto.setTenPhong(phong.getTenPhong());
+        dto.setGiaGocUuDai(giaGoc);
+        dto.setGiaSauGiamUuDai(giaSauGiam);
+        dto.setPhanTramTietKiem(phanTramTietKiem);
+        return dto;
+    }
+
+    private void ganAnhDaiDien(List<HomeStayUuDaiDTO> danhSach) {
+        if (danhSach.isEmpty()) return;
+
+        List<Long> ids = danhSach.stream().map(HomeStayUuDaiDTO::getId).toList();
+        Map<Long, String> mapAnh = hinhAnhHomeStayRepository.findByHomeStay_IdInAndLaAnhDaiDienTrue(ids)
+                .stream()
+                .collect(Collectors.toMap(
+                        anh -> anh.getHomeStay().getId(),
+                        HinhAnhHomeStay::getDuongDan,
+                        (anhCu, anhMoi) -> anhCu
+                ));
+
+        danhSach.forEach(dto -> dto.setAnhDaiDien(mapAnh.get(dto.getId())));
+    }
+
+    private <T> Page<T> paginateList(List<T> list, Pageable pageable) {
+        if (pageable.isUnpaged()) {
+            return new PageImpl<>(list, pageable, list.size());
+        }
+        int start = (int) pageable.getOffset();
+        if (start >= list.size()) {
+            return Page.empty(pageable);
+        }
+        int end = Math.min(start + pageable.getPageSize(), list.size());
+        return new PageImpl<>(list.subList(start, end), pageable, list.size());
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<HomeStayUuDaiDTO> getDanhSachHomeStayUuDai(Pageable pageable) {
+
+        LocalDateTime now = LocalDateTime.now();
+
+
+        LocalDate ngayHienTai = LocalDate.now();
+
+        List<KhuyenMaiPhong> danhSachKhuyenMai =
+                khuyenMaiPhongRepository.findAllUuDaiHomestay(
+                        TrangThaiKhuyenMai.DANG_HOAT_DONG,
+                        now,
+                        TrangThaiPhong.HOAT_DONG,
+                        TrangThaiHomeStay.DA_DUYET
+                );
+
+
+        if (danhSachKhuyenMai.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        Map<Long, BigDecimal> mapGiaPhong =
+                getMapGiaPhongHienHanh(danhSachKhuyenMai, ngayHienTai);
+
+        List<HomeStayUuDaiDTO> danhSachHomeStay = danhSachKhuyenMai.stream()
+                .filter(km -> mapGiaPhong.containsKey(km.getPhong().getId()))
+                .map(km -> mapToDto(
+                        km,
+                        mapGiaPhong.get(km.getPhong().getId())
+                ))
+                .collect(Collectors.toMap(
+                        HomeStayUuDaiDTO::getId,
+                        Function.identity(),
+                        BinaryOperator.minBy(
+                                Comparator.comparing(
+                                        HomeStayUuDaiDTO::getGiaSauGiamUuDai
+                                )
+                        )
+                ))
+                .values()
+                .stream()
+                .sorted(Comparator.comparing(
+                                HomeStayUuDaiDTO::getGiaSauGiamUuDai
+                        )
+                        .thenComparing(HomeStayUuDaiDTO::getId))
+                .toList();
+
+        if (danhSachHomeStay.isEmpty()) {
+            return Page.empty(pageable);
+        }
+
+        // Phân trang trước, sau đó mới query ảnh
+        Page<HomeStayUuDaiDTO> pageKetQua =
+                paginateList(danhSachHomeStay, pageable);
+
+        ganAnhDaiDien(pageKetQua.getContent());
+
+        return pageKetQua;
+    }
 
 
 }

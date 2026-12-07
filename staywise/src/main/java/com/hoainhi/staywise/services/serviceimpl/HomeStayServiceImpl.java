@@ -70,6 +70,7 @@ public class HomeStayServiceImpl implements HomeStayService {
     private CloudinaryService cloudinaryService;
 
 
+
     @Override
     public Page<HomeStayDTO> showAll(
             String tuKhoa,
@@ -103,11 +104,12 @@ public class HomeStayServiceImpl implements HomeStayService {
         Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
 
         if (!danhSachMaHomeStay.isEmpty()) {
+
             List<Object[]> ketQuaGia =
                     giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
                             danhSachMaHomeStay,
                             TrangThai.DANG_HOAT_DONG,
-                            LocalDateTime.now()
+                            LocalDate.now()
                     );
 
             mapGiaThapNhat = ketQuaGia.stream()
@@ -116,7 +118,6 @@ public class HomeStayServiceImpl implements HomeStayService {
                             row -> (BigDecimal) row[1]
                     ));
         }
-
 
         Map<Long, BigDecimal> finalMapGiaThapNhat = mapGiaThapNhat;
 
@@ -127,6 +128,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                 )
         );
     }
+
 
     @Override
     public HomeStay getById(Long id) {
@@ -373,7 +375,7 @@ public class HomeStayServiceImpl implements HomeStayService {
         return dto;
     }
 
-    @Override
+
     public List<HomeStayDTO> layHomeStayTheoTheLoai(TheLoaiHomeStay theLoai) {
 
         Pageable pageable = PageRequest.of(0, 4);
@@ -396,11 +398,12 @@ public class HomeStayServiceImpl implements HomeStayService {
         Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
 
         if (!danhSachMaHomeStay.isEmpty()) {
+
             List<Object[]> ketQuaGia =
                     giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
                             danhSachMaHomeStay,
                             TrangThai.DANG_HOAT_DONG,
-                            LocalDateTime.now()
+                            LocalDate.now()
                     );
 
             mapGiaThapNhat = ketQuaGia.stream()
@@ -413,9 +416,13 @@ public class HomeStayServiceImpl implements HomeStayService {
         Map<Long, BigDecimal> finalMapGiaThapNhat = mapGiaThapNhat;
 
         return danhSachHomeStay.stream()
-                .map(hs -> chuyenHomeStaySangDTO(hs, finalMapGiaThapNhat.get(hs.getId())))
+                .map(hs -> chuyenHomeStaySangDTO(
+                        hs,
+                        finalMapGiaThapNhat.get(hs.getId())
+                ))
                 .toList();
     }
+
 
     private HomeStayDTO chuyenHomeStaySangDTO(
             HomeStay homeStay,
@@ -466,6 +473,7 @@ public class HomeStayServiceImpl implements HomeStayService {
         return dto;
     }
 
+
     @Override
     @Transactional(readOnly = true)
     public Page<HomeStayDTO> timKiemHomeStay(
@@ -501,7 +509,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                 .map(HomeStay::getId)
                 .toList();
 
-        // Lấy giá thấp nhất
+        // Lấy giá thấp nhất đang có hiệu lực
         Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
 
         if (!danhSachMaHomeStay.isEmpty()) {
@@ -510,7 +518,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                     giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
                             danhSachMaHomeStay,
                             TrangThai.DANG_HOAT_DONG,
-                            LocalDateTime.now()
+                            LocalDate.now()
                     );
 
             mapGiaThapNhat = ketQuaGia.stream()
@@ -529,6 +537,8 @@ public class HomeStayServiceImpl implements HomeStayService {
                 )
         );
     }
+
+
 
     @Override
     public Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
@@ -554,7 +564,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                 .map(HomeStay::getId)
                 .toList();
 
-        // Lấy giá thấp nhất
+        // Lấy giá thấp nhất đang có hiệu lực
         Map<Long, BigDecimal> mapGiaThapNhat = new HashMap<>();
 
         if (!danhSachMaHomeStay.isEmpty()) {
@@ -562,7 +572,7 @@ public class HomeStayServiceImpl implements HomeStayService {
                     giaPhongRepository.findGiaThapNhatTheoDanhSachHomeStay(
                             danhSachMaHomeStay,
                             TrangThai.DANG_HOAT_DONG,
-                            LocalDateTime.now()
+                            LocalDate.now()
                     );
 
             mapGiaThapNhat = ketQuaGia.stream()

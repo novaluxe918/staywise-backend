@@ -12,4 +12,8 @@ public interface HinhAnhHomeStayRepository extends JpaRepository<HinhAnhHomeStay
     List<HinhAnhHomeStay> findByHomeStay_Id(Long maHomeStay);
     Optional<HinhAnhHomeStay>
     findFirstByHomeStay_IdAndLaAnhDaiDienTrue(Long maHomeStay);
+
+    List<HinhAnhHomeStay> findByHomeStay_IdInAndLaAnhDaiDienTrue(
+            List<Long> danhSachMaHomeStay
+    );
 }

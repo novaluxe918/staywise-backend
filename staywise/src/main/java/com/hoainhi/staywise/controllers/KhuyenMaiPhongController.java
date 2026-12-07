@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.controllers;
 
+import com.hoainhi.staywise.dtos.HomeStayUuDaiDTO;
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
 import com.hoainhi.staywise.dtos.UuDaiClientDTO;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
@@ -69,4 +70,17 @@ public class KhuyenMaiPhongController {
         return ResponseEntity.ok(result);
     }
 
+    @GetMapping("/homestay-uu-dai")
+    public ResponseEntity<Page<HomeStayUuDaiDTO>> getDanhSachHomeStayUuDai(
+            @PageableDefault(
+                    page = 0,
+                    size = 12,
+                    sort = "id",
+                    direction = Sort.Direction.DESC
+            ) Pageable pageable
+    ) {
+        return ResponseEntity.ok(
+                khuyenMaiPhongService.getDanhSachHomeStayUuDai(pageable)
+        );
+    }
 }

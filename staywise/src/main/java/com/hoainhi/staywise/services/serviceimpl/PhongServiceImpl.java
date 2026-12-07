@@ -317,45 +317,45 @@ public class PhongServiceImpl implements PhongService {
     }
 
 
+
     private void ganThongTinGia(
             PhongDTO dto,
             Phong phong,
             LocalDate ngayNhanPhong,
             LocalDate ngayTraPhong
     ) {
+        // Số đêm lưu trú (không tính ngày trả phòng)
         int soDem = (int) java.time.temporal.ChronoUnit.DAYS
                 .between(ngayNhanPhong, ngayTraPhong);
 
-        LocalDateTime dauNgay =
-                ngayNhanPhong.atStartOfDay();
+        // Ngày cuối cùng cần tính tiền là ngày trước ngày trả phòng
+        LocalDate ngayCuoiCung = ngayTraPhong.minusDays(1);
 
-        LocalDateTime cuoiNgay =
-                ngayTraPhong.minusDays(1).atTime(23, 59, 59);
-
+        // Lấy những giá phòng có hiệu lực trong khoảng ngày lưu trú
         List<GiaPhong> danhSachGia =
                 giaPhongRepository.findGiaPhongTheoNgay(
                         phong.getId(),
                         TrangThai.DANG_HOAT_DONG,
-                        dauNgay,
-                        cuoiNgay
+                        ngayNhanPhong,
+                        ngayCuoiCung
                 );
 
         BigDecimal tongTien = BigDecimal.ZERO;
 
+        // Tính tiền từng đêm
         for (int i = 0; i < soDem; i++) {
 
-            LocalDateTime ngayCanTinh =
-                    ngayNhanPhong.plusDays(i).atStartOfDay();
+            LocalDate ngayCanTinh = ngayNhanPhong.plusDays(i);
 
             GiaPhong giaApDung = danhSachGia.stream()
                     .filter(gia ->
-                            !gia.getNgayBatDau().isAfter(ngayCanTinh)
-                                    && !gia.getNgayKetThuc().isBefore(ngayCanTinh)
+                            !gia.getNgayBatDau().toLocalDate().isAfter(ngayCanTinh)
+                                    && !gia.getNgayKetThuc().toLocalDate().isBefore(ngayCanTinh)
                     )
                     .findFirst()
                     .orElse(null);
 
-
+            // Nếu có ngày không tìm được giá thì không tính được tổng tiền
             if (giaApDung == null) {
                 dto.setTongTien(null);
                 dto.setGiaTrungBinhMoiDem(null);
@@ -375,6 +375,7 @@ public class PhongServiceImpl implements PhongService {
                 )
         );
     }
+
 
     @Override
     public Page<PhongDTO> timKiemPhongTheoNgay(
