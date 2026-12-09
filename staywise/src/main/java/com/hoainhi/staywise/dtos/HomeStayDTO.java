@@ -65,8 +65,9 @@ public class HomeStayDTO {
     private List<String> tienIchHienThi = new ArrayList<>();
 
     private List<String> dichVuHienThi = new ArrayList<>();
-
     private List<HinhAnhHomeStayDTO> danhSachHinhAnh = new ArrayList<>();
     private Boolean capNhatTienIchHS = false;
     private Boolean capNhatDichVuHS = false;
+    private BigDecimal giaGoc;
+    private BigDecimal phanTramTietKiem;
 }

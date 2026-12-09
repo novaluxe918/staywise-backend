@@ -43,5 +43,10 @@ public class PhongDTO {
 
     private BigDecimal tongTien;
 
+
     private BigDecimal giaTrungBinhMoiDem;
+
+    private BigDecimal tongTienGoc;
+
+    private BigDecimal giaGocTrungBinhMoiDem;
 }

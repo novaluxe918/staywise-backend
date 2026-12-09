@@ -1,19 +1,17 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
-import com.hoainhi.staywise.dtos.ChiTietGiuongDTO;
 import com.hoainhi.staywise.dtos.PhongDTO;
-import com.hoainhi.staywise.dtos.SoNguoiDTO;
-import com.hoainhi.staywise.dtos.TienIchDTO;
-import com.hoainhi.staywise.entities.*;
-import com.hoainhi.staywise.enums.*;
-import com.hoainhi.staywise.reponsitories.*;
+import com.hoainhi.staywise.entities.HomeStay;
+import com.hoainhi.staywise.entities.KhuyenMaiPhong;
+import com.hoainhi.staywise.entities.Phong;
+import com.hoainhi.staywise.enums.TheLoaiNguoi;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
+import com.hoainhi.staywise.enums.TrangThaiHomeStay;
+import com.hoainhi.staywise.enums.TrangThaiPhong;
+import com.hoainhi.staywise.helpers.PhongHelper;
+import com.hoainhi.staywise.reponsitories.HomeStayRepository;
+import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.PhongService;
-import com.hoainhi.staywise.validations.CapNhat;
-import com.hoainhi.staywise.validations.ThemMoi;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
-import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,18 +20,14 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Service
 public class PhongServiceImpl implements PhongService {
+
     @Autowired
     private PhongRepository phongRepository;
 
@@ -41,39 +35,17 @@ public class PhongServiceImpl implements PhongService {
     private HomeStayRepository homeStayRepository;
 
     @Autowired
-    private TienIchPhongRepository tienIchPhongRepository;
-
-    @Autowired
-    private TienIchRepository tienIchRepository;
-
-    @Autowired
-    private LoaiGiuongRepository loaiGiuongRepository;
-
-    @Autowired
-    private ChiTietGiuongRepository chiTietGiuongRepository;
-
-    @Autowired
-    private SoNguoiRepository soNguoiRepository;
-
-    @Autowired
-    private GiaPhongRepository giaPhongRepository;
-
-    @Autowired
-    private Validator validator;
-
+    private PhongHelper phongHelper;
 
     @Override
+    @Transactional(readOnly = true)
     public Page<PhongDTO> showAll(
             String tuKhoa,
             int trang,
             int kichThuoc,
             Long maHomeStay
     ) {
-        Pageable pageable = PageRequest.of(
-                trang,
-                kichThuoc,
-                Sort.by("id").descending()
-        );
+        Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
 
         if (maHomeStay == null) {
             return Page.empty(pageable);
@@ -94,192 +66,23 @@ public class PhongServiceImpl implements PhongService {
                 pageable
         );
 
-        return pagePhong.map(phong -> {
-            // 1. Khởi tạo DTO
-            PhongDTO dto = new PhongDTO();
-
-            // 2. Mapping thông tin cơ bản của phòng
-            dto.setId(phong.getId());
-            dto.setMaHomeStay(
-                    phong.getHomeStay() != null
-                            ? phong.getHomeStay().getId()
-                            : null
-            );
-            dto.setTenPhong(phong.getTenPhong());
-            dto.setMoTa(phong.getMoTa());
-            dto.setDienTich(phong.getDienTich());
-            dto.setLoaiPhong(phong.getLoaiPhong());
-            dto.setTrangThaiPhong(phong.getTrangThaiPhong());
-
-            // 3. Mapping danh sách giường
-            dto.setDanhSachGiuong(
-                    phong.getChiTietGiuongs().stream()
-                            .map(chiTiet -> {
-                                ChiTietGiuongDTO giuongDTO = new ChiTietGiuongDTO();
-                                giuongDTO.setMaLoaiGiuong(chiTiet.getLoaiGiuong().getId());
-                                giuongDTO.setTenGiuong(chiTiet.getLoaiGiuong().getTenGiuong());
-                                giuongDTO.setSoLuong(chiTiet.getSoLuong());
-                                return giuongDTO;
-                            })
-                            .toList()
-            );
-
-            // 4. Mapping danh sách sức chứa
-            dto.setDanhSachSoNguoi(
-                    phong.getSoNguois().stream()
-                            .map(soNguoi -> {
-                                SoNguoiDTO soNguoiDTO = new SoNguoiDTO();
-                                soNguoiDTO.setId(soNguoi.getId());
-                                soNguoiDTO.setSoLuong(soNguoi.getSoLuong());
-                                soNguoiDTO.setTheLoaiNguoi(soNguoi.getTheLoaiNguoi());
-                                return soNguoiDTO;
-                            })
-                            .toList()
-            );
-
-            // 5. Mapping danh sách tiện nghi phòng
-            List<TienIchPhong> dsTienIchPhong = tienIchPhongRepository.findByPhong_Id(phong.getId());
-
-            dto.setDanhSachMaTienIch(
-                    dsTienIchPhong.stream()
-                            .map(tp -> tp.getTienIch().getId())
-                            .toList()
-            );
-
-            dto.setDanhSachTienIch(
-                    dsTienIchPhong.stream()
-                            .map(tp -> {
-                                TienIchDTO tiDto = new TienIchDTO();
-                                tiDto.setId(tp.getTienIch().getId());
-                                tiDto.setTenTienIch(tp.getTienIch().getTenTienIch());
-                                return tiDto;
-                            })
-                            .toList()
-            );
-
-            return dto;
-        });
+        return pagePhong.map(phongHelper::mapToPhongDTOCoBan);
     }
 
     @Override
+    @Transactional
     public void xoa(Long id) {
-        Phong phong = phongRepository.findById(id).orElseThrow(() -> new RuntimeException("Khong tim thay phong"));
+        Phong phong = phongRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng!"));
         phong.setTrangThaiPhong(TrangThaiPhong.DA_XOA);
         phongRepository.save(phong);
-    }
-
-    private void luuDanhSachGiuong(
-            Phong phong,
-            List<ChiTietGiuongDTO> danhSachGiuong) {
-
-        if (danhSachGiuong == null) {
-            return;
-        }
-
-        if (phong.getChiTietGiuongs() == null) {
-            phong.setChiTietGiuongs(new ArrayList<>());
-        }
-
-        // Xóa danh sách giường cũ
-        phong.getChiTietGiuongs().clear();
-
-        for (ChiTietGiuongDTO item : danhSachGiuong) {
-
-            LoaiGiuong loaiGiuong = loaiGiuongRepository
-                    .findById(item.getMaLoaiGiuong())
-                    .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy loại giường!"));
-
-            ChiTietGiuong chiTiet = new ChiTietGiuong();
-
-            chiTiet.setPhong(phong);
-            chiTiet.setLoaiGiuong(loaiGiuong);
-            chiTiet.setSoLuong(item.getSoLuong());
-
-            phong.getChiTietGiuongs().add(chiTiet);
-        }
-    }
-
-    private void luuTienIchPhong(Phong phong, List<Long> danhSachMaTienIch) {
-        // Nếu không truyền field này lên (null) thì giữ nguyên tiện ích cũ, không xóa
-        if (danhSachMaTienIch == null) {
-            return;
-        }
-
-        // Xóa tiện nghi cũ (nếu client gửi [] thì xóa hết và dừng)
-        tienIchPhongRepository.deleteByPhong_Id(phong.getId());
-
-        List<Long> ids = danhSachMaTienIch.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-
-        if (ids.isEmpty()) {
-            return;
-        }
-
-        List<TienIch> danhSachTienIch = tienIchRepository.findAllById(ids);
-
-        if (danhSachTienIch.size() != ids.size()) {
-            throw new RuntimeException("Có tiện ích không tồn tại!");
-        }
-
-        List<TienIchPhong> danhSachLuu = danhSachTienIch.stream()
-                .map(tienIch -> {
-                    TienIchPhong item = new TienIchPhong();
-                    item.setPhong(phong);
-                    item.setTienIch(tienIch);
-                    return item;
-                })
-                .toList();
-
-        tienIchPhongRepository.saveAll(danhSachLuu);
-    }
-
-    private void luuDanhSachSoNguoi(
-            Phong phong,
-            List<SoNguoiDTO> danhSachSoNguoi) {
-
-        if (danhSachSoNguoi == null) {
-            return;
-        }
-
-
-        soNguoiRepository.deleteAll(
-                soNguoiRepository.findByPhong_Id(phong.getId())
-        );
-
-        List<SoNguoi> danhSachLuu = new ArrayList<>();
-
-        for (SoNguoiDTO item : danhSachSoNguoi) {
-
-            SoNguoi soNguoi = new SoNguoi();
-
-            soNguoi.setPhong(phong);
-            soNguoi.setSoLuong(item.getSoLuong());
-            soNguoi.setTheLoaiNguoi(item.getTheLoaiNguoi());
-
-            danhSachLuu.add(soNguoi);
-        }
-
-        soNguoiRepository.saveAll(danhSachLuu);
     }
 
     @Override
     @Transactional
     public String savePhong(PhongDTO dto) {
         boolean themMoi = dto.getId() == null;
-
-        Set<ConstraintViolation<PhongDTO>> violations = themMoi
-                ? validator.validate(dto, ThemMoi.class)
-                : validator.validate(dto, CapNhat.class);
-
-        if (!violations.isEmpty()) {
-            String message = violations.stream()
-                    .map(ConstraintViolation::getMessage)
-                    .collect(Collectors.joining(", "));
-            throw new ConstraintViolationException(message, violations);
-        }
+        phongHelper.validatePhongDTO(dto, themMoi);
 
         Phong phong = themMoi
                 ? new Phong()
@@ -304,80 +107,19 @@ public class PhongServiceImpl implements PhongService {
         if (dto.getDienTich() != null) phong.setDienTich(dto.getDienTich());
         if (dto.getLoaiPhong() != null) phong.setLoaiPhong(dto.getLoaiPhong());
 
-
         phong = phongRepository.saveAndFlush(phong);
 
-        luuDanhSachGiuong(phong, dto.getDanhSachGiuong());
-        luuTienIchPhong(phong, dto.getDanhSachMaTienIch());
-        luuDanhSachSoNguoi(phong, dto.getDanhSachSoNguoi());
+        phongHelper.luuDanhSachGiuong(phong, dto.getDanhSachGiuong());
+        phongHelper.luuTienIchPhong(phong, dto.getDanhSachMaTienIch());
+        phongHelper.luuDanhSachSoNguoi(phong, dto.getDanhSachSoNguoi());
 
         return themMoi
                 ? "Thêm thông tin phòng thành công!"
                 : "Cập nhật thông tin phòng thành công!";
     }
 
-
-
-    private void ganThongTinGia(
-            PhongDTO dto,
-            Phong phong,
-            LocalDate ngayNhanPhong,
-            LocalDate ngayTraPhong
-    ) {
-        // Số đêm lưu trú (không tính ngày trả phòng)
-        int soDem = (int) java.time.temporal.ChronoUnit.DAYS
-                .between(ngayNhanPhong, ngayTraPhong);
-
-        // Ngày cuối cùng cần tính tiền là ngày trước ngày trả phòng
-        LocalDate ngayCuoiCung = ngayTraPhong.minusDays(1);
-
-        // Lấy những giá phòng có hiệu lực trong khoảng ngày lưu trú
-        List<GiaPhong> danhSachGia =
-                giaPhongRepository.findGiaPhongTheoNgay(
-                        phong.getId(),
-                        TrangThai.DANG_HOAT_DONG,
-                        ngayNhanPhong,
-                        ngayCuoiCung
-                );
-
-        BigDecimal tongTien = BigDecimal.ZERO;
-
-        // Tính tiền từng đêm
-        for (int i = 0; i < soDem; i++) {
-
-            LocalDate ngayCanTinh = ngayNhanPhong.plusDays(i);
-
-            GiaPhong giaApDung = danhSachGia.stream()
-                    .filter(gia ->
-                            !gia.getNgayBatDau().toLocalDate().isAfter(ngayCanTinh)
-                                    && !gia.getNgayKetThuc().toLocalDate().isBefore(ngayCanTinh)
-                    )
-                    .findFirst()
-                    .orElse(null);
-
-            // Nếu có ngày không tìm được giá thì không tính được tổng tiền
-            if (giaApDung == null) {
-                dto.setTongTien(null);
-                dto.setGiaTrungBinhMoiDem(null);
-                return;
-            }
-
-            tongTien = tongTien.add(giaApDung.getGiaPhong());
-        }
-
-        dto.setTongTien(tongTien);
-
-        dto.setGiaTrungBinhMoiDem(
-                tongTien.divide(
-                        BigDecimal.valueOf(soDem),
-                        0,
-                        RoundingMode.HALF_UP
-                )
-        );
-    }
-
-
     @Override
+    @Transactional(readOnly = true)
     public Page<PhongDTO> timKiemPhongTheoNgay(
             Long maHomeStay,
             LocalDate ngayNhanPhong,
@@ -385,52 +127,20 @@ public class PhongServiceImpl implements PhongService {
             Integer nguoiLon,
             Integer treEm,
             int trang,
-            int kichThuoc) {
-
-        // 1. Kiểm tra dữ liệu đầu vào
-        if (maHomeStay == null) {
-            throw new RuntimeException("Vui lòng chọn Homestay!");
-        }
-
-        if (ngayNhanPhong == null || ngayTraPhong == null) {
-            throw new RuntimeException("Vui lòng chọn ngày nhận và ngày trả phòng!");
-        }
-
-        if (!ngayTraPhong.isAfter(ngayNhanPhong)) {
-            throw new RuntimeException("Ngày trả phòng phải sau ngày nhận phòng!");
-        }
-
-        if (nguoiLon == null || nguoiLon < 1) {
-            throw new RuntimeException("Số người lớn phải ít nhất là 1!");
-        }
-
-        if (treEm == null || treEm < 0) {
-            throw new RuntimeException("Số trẻ em không hợp lệ!");
-        }
-
-        if (trang < 0 || kichThuoc < 1) {
-            throw new RuntimeException("Thông tin phân trang không hợp lệ!");
-        }
-
-        // 2. Chuyển LocalDate thành LocalDateTime
-        LocalDateTime thoiGianNhanPhong =
-                ngayNhanPhong.atStartOfDay();
-
-        LocalDateTime thoiGianTraPhong =
-                ngayTraPhong.atStartOfDay();
-
-        Pageable pageable = PageRequest.of(
-                trang,
-                kichThuoc,
-                Sort.by("id").descending()
+            int kichThuoc
+    ) {
+        phongHelper.validateThamSoTimKiem(
+                maHomeStay, ngayNhanPhong, ngayTraPhong, nguoiLon, treEm, trang, kichThuoc
         );
 
+        LocalDateTime thoiGianNhanPhong = ngayNhanPhong.atStartOfDay();
+        LocalDateTime thoiGianTraPhong = ngayTraPhong.atStartOfDay();
+        Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
 
         List<TrangThaiDatPhong> danhSachTrangThai = List.of(
                 TrangThaiDatPhong.CHO_XAC_NHAN,
                 TrangThaiDatPhong.DA_XAC_NHAN
         );
-
 
         Page<Phong> pagePhong = phongRepository.timKiemPhongTheoNgay(
                 TrangThaiPhong.HOAT_DONG,
@@ -445,103 +155,18 @@ public class PhongServiceImpl implements PhongService {
                 pageable
         );
 
+        Map<Long, KhuyenMaiPhong> mapKhuyenMai = phongHelper.layMapKhuyenMaiTheoHomeStay(maHomeStay);
+
         return pagePhong.map(phong -> {
-
-            PhongDTO dto = new PhongDTO();
-
-            dto.setId(phong.getId());
-
-            dto.setMaHomeStay(
-                    phong.getHomeStay() != null
-                            ? phong.getHomeStay().getId()
-                            : null
-            );
-
-            dto.setTenPhong(phong.getTenPhong());
-            dto.setMoTa(phong.getMoTa());
-            dto.setDienTich(phong.getDienTich());
-            dto.setLoaiPhong(phong.getLoaiPhong());
-            dto.setTrangThaiPhong(phong.getTrangThaiPhong());
-            ganThongTinGia(
+            PhongDTO dto = phongHelper.mapToPhongDTOCoBan(phong);
+            phongHelper.ganThongTinGia(
                     dto,
                     phong,
                     ngayNhanPhong,
-                    ngayTraPhong
+                    ngayTraPhong,
+                    mapKhuyenMai.get(phong.getId())
             );
-
-
-            dto.setDanhSachGiuong(
-                    phong.getChiTietGiuongs().stream()
-                            .map(chiTiet -> {
-
-                                ChiTietGiuongDTO giuongDTO =
-                                        new ChiTietGiuongDTO();
-
-                                giuongDTO.setMaLoaiGiuong(
-                                        chiTiet.getLoaiGiuong().getId()
-                                );
-
-                                giuongDTO.setTenGiuong(
-                                        chiTiet.getLoaiGiuong().getTenGiuong()
-                                );
-
-                                giuongDTO.setSoLuong(
-                                        chiTiet.getSoLuong()
-                                );
-
-                                return giuongDTO;
-                            })
-                            .toList()
-            );
-
-
-            dto.setDanhSachSoNguoi(
-                    phong.getSoNguois().stream()
-                            .map(soNguoi -> {
-
-                                SoNguoiDTO soNguoiDTO =
-                                        new SoNguoiDTO();
-
-                                soNguoiDTO.setId(soNguoi.getId());
-
-                                soNguoiDTO.setSoLuong(
-                                        soNguoi.getSoLuong()
-                                );
-
-                                soNguoiDTO.setTheLoaiNguoi(
-                                        soNguoi.getTheLoaiNguoi()
-                                );
-
-                                return soNguoiDTO;
-                            })
-                            .toList()
-            );
-
-            List<TienIchDTO> danhSachTienIch = phong.getTienIchPhongs()
-                    .stream()
-                    .filter(tip -> tip.getTienIch() != null)
-                    .map(tip -> {
-                        TienIchDTO tienIchDTO = new TienIchDTO();
-
-                        tienIchDTO.setId(tip.getTienIch().getId());
-                        tienIchDTO.setTenTienIch(tip.getTienIch().getTenTienIch());
-
-                        return tienIchDTO;
-                    })
-                    .toList();
-
-            dto.setDanhSachTienIch(danhSachTienIch);
-
-            dto.setDanhSachMaTienIch(
-                    danhSachTienIch.stream()
-                            .map(TienIchDTO::getId)
-                            .toList()
-            );
-
             return dto;
         });
     }
-
-
-
 }

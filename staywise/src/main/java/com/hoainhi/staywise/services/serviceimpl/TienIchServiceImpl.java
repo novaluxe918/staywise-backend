@@ -106,7 +106,6 @@ public class TienIchServiceImpl implements TienIchService {
             tienIch.setTheLoaiTienIch(theLoai);
         }
 
-        // 6. Lưu dữ liệu
         tienIchRepository.save(tienIch);
 
         return themMoi
