@@ -82,7 +82,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/homestay/**", "/phong/timKiem").permitAll()
                         .requestMatchers("/auth/**").permitAll()
-
+                        .requestMatchers(HttpMethod.GET, "/khuyen-mai/homestay-uu-dai/**").permitAll()
                         .requestMatchers("/dat-phong/**").authenticated()
 
                         .requestMatchers("/hanh-chinh/**").permitAll()

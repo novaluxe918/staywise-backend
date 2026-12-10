@@ -1,5 +1,5 @@
 package com.hoainhi.staywise.enums;
 
 public enum VaiTro {
-    ADMIN, OWNER, USER
+    ADMIN, OWNER, USER, SUPER_ADMIN
 }

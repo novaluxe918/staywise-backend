@@ -1,6 +1,7 @@
 package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.CapNhatTrangThaiXacMinhDTO;
+import com.hoainhi.staywise.enums.VaiTro;
 import com.hoainhi.staywise.response.NguoiDungResponseDTO;
 import com.hoainhi.staywise.dtos.TuChoiHomeStayDTO;
 import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
@@ -12,6 +13,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.nio.file.AccessDeniedException;
+import java.security.Principal;
 
 
 @RestController
@@ -129,5 +133,15 @@ public class AdminController {
         return ResponseEntity.ok(
                 khuyenMaiPhongService.moKhoaKhuyenMai(id)
         );
+    }
+
+    @PutMapping("/vai-tro/{id}")
+    public ResponseEntity<?> doiVaiTro(
+            @PathVariable Long id,
+            @RequestParam VaiTro vaiTroMoi,
+            Principal principal
+    ) throws AccessDeniedException {
+        nguoiDungService.capNhatVaiTro(id, vaiTroMoi, principal.getName());
+        return ResponseEntity.ok("Cập nhật vai trò thành công");
     }
 }

@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 
 @Service
@@ -44,11 +45,9 @@ public class NguoiDungServiceImpl implements NguoiDungService {
     @Transactional
     public void capNhatThongTin(String email, NguoiDungDTO dto) throws IOException {
 
-        // 1. Tìm tài khoản theo email
         NguoiDung nd = nguoiDungRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
 
-        // 2. Cập nhật thông tin cá nhân trong bảng nguoidung
         nd.setHoTen(dto.getHoTen());
 
         nd.setSoDienThoai(
@@ -57,27 +56,23 @@ public class NguoiDungServiceImpl implements NguoiDungService {
                         : dto.getSoDienThoai()
         );
 
-        // 3. Cập nhật ảnh đại diện
         if (dto.getAnhDaiDien() != null && !dto.getAnhDaiDien().isEmpty()) {
             nd.setAnhDaiDien(
                     cloudinaryService.taiAnh(dto.getAnhDaiDien())
             );
         }
 
-        // 4. Kiểm tra có ảnh giấy tờ nào được gửi lên không
         boolean thayDoiGiayTo =
                 (dto.getAnhCCCDMatTruoc() != null && !dto.getAnhCCCDMatTruoc().isEmpty())
                         || (dto.getAnhCCCDMatSau() != null && !dto.getAnhCCCDMatSau().isEmpty())
                         || (dto.getAnhGiayPhepKinhDoanh() != null && !dto.getAnhGiayPhepKinhDoanh().isEmpty());
 
-        // 5. Nếu có thay đổi giấy tờ thì cập nhật bảng hồ sơ
         if (thayDoiGiayTo) {
 
             if (nd.getVaiTro() != VaiTro.OWNER) {
                 throw new RuntimeException("Chỉ chủ HomeStay mới được cập nhật giấy tờ xác minh");
             }
 
-            // Tìm hồ sơ hiện tại
             HoSoChuHomeStay hoSo = hoSoChuHomeStayRepository
                     .findByNguoiDung_Id(nd.getId())
                     .orElseGet(() -> {
@@ -96,7 +91,6 @@ public class NguoiDungServiceImpl implements NguoiDungService {
                 );
             }
 
-            // CCCD mặt sau
             if (dto.getAnhCCCDMatSau() != null
                     && !dto.getAnhCCCDMatSau().isEmpty()) {
 
@@ -105,7 +99,6 @@ public class NguoiDungServiceImpl implements NguoiDungService {
                 );
             }
 
-            // Giấy phép kinh doanh
             if (dto.getAnhGiayPhepKinhDoanh() != null
                     && !dto.getAnhGiayPhepKinhDoanh().isEmpty()) {
 
@@ -399,6 +392,25 @@ public class NguoiDungServiceImpl implements NguoiDungService {
         nguoiDungRepository.save(nguoiDung);
     }
 
+    @Transactional
+    public void capNhatVaiTro(Long targetUserId, VaiTro vaiTroMoi, String emailNguoiThucHien) throws AccessDeniedException {
+        NguoiDung currentUser = nguoiDungRepository.findByEmail(emailNguoiThucHien)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản hiện tại"));
+
+        if (currentUser.getVaiTro() != VaiTro.SUPER_ADMIN) {
+            throw new AccessDeniedException("Chỉ Admin chính mới có quyền thay đổi vai trò!");
+        }
+
+        NguoiDung targetUser = nguoiDungRepository.findById(targetUserId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng cần cấp quyền"));
+
+        if (targetUser.getVaiTro() == VaiTro.SUPER_ADMIN || vaiTroMoi == VaiTro.SUPER_ADMIN) {
+            throw new IllegalArgumentException("Không thể thay đổi quyền Admin chính!");
+        }
+
+        targetUser.setVaiTro(vaiTroMoi);
+        nguoiDungRepository.save(targetUser);
+    }
 
 
 }

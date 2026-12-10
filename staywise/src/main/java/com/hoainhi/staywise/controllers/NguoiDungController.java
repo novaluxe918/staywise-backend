@@ -44,7 +44,7 @@ public class NguoiDungController {
             @RequestParam(defaultValue = "0")
             int trang,
 
-            @RequestParam(defaultValue = "10")
+            @RequestParam(defaultValue = "5")
             int kichThuoc
     ) {
 
