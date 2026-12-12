@@ -58,7 +58,7 @@ public class DatPhong {
     @OneToMany(mappedBy = "datPhong", fetch = FetchType.EAGER)
     private List<ThanhToan> thanhToans;
 
-    @OneToMany(mappedBy = "datPhong", fetch = FetchType.EAGER)
-    private List<DanhGia> danhGias;
+    @OneToOne(mappedBy = "datPhong", fetch = FetchType.LAZY)
+    private DanhGia danhGia;
 
 }

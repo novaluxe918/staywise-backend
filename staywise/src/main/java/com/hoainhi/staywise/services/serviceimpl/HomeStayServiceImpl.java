@@ -4,9 +4,7 @@ import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.NguoiDung;
-import com.hoainhi.staywise.enums.TheLoaiHomeStay;
-import com.hoainhi.staywise.enums.TrangThaiHomeStay;
-import com.hoainhi.staywise.enums.VaiTro;
+import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.helpers.HomeStayHelper;
 import com.hoainhi.staywise.reponsitories.HomeStayRepository;
 import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
@@ -19,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -59,17 +58,57 @@ public class HomeStayServiceImpl implements HomeStayService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<HomeStayDTO> timKiemHomeStay(String tinhThanh, TheLoaiHomeStay theLoai, int trang, int kichThuoc) {
+    public Page<HomeStayDTO> timKiemHomeStay(
+            String tinhThanh,
+            TheLoaiHomeStay theLoai,
+            LocalDate ngayNhanPhong,
+            LocalDate ngayTraPhong,
+            Integer soNguoi,
+            int trang,
+            int kichThuoc
+    ) {
         if (tinhThanh == null || tinhThanh.isBlank()) {
             throw new RuntimeException("Vui lòng chọn tỉnh/thành phố!");
         }
-        Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
-        Page<HomeStay> homeStays = homeStayRepository.timKiemHomeStayTheoTinhThanh(
-                tinhThanh.trim(), theLoai, TrangThaiHomeStay.DA_DUYET, pageable
+
+        if (ngayNhanPhong == null || ngayTraPhong == null) {
+            throw new RuntimeException("Vui lòng chọn ngày nhận và trả phòng!");
+        }
+
+        if (!ngayTraPhong.isAfter(ngayNhanPhong)) {
+            throw new RuntimeException("Ngày trả phòng phải sau ngày nhận phòng!");
+        }
+
+        if (soNguoi == null || soNguoi <= 0) {
+            throw new RuntimeException("Số người phải lớn hơn 0!");
+        }
+
+        Pageable pageable = PageRequest.of(
+                trang,
+                kichThuoc,
+                Sort.by("id").descending()
         );
+
+        LocalDateTime ngayNhan = ngayNhanPhong.atStartOfDay();
+
+        LocalDateTime ngayTra = ngayTraPhong.minusDays(1)
+                .atTime(23, 59, 59);
+
+        Page<HomeStay> homeStays =
+                homeStayRepository.timKiemHomeStayTheoTinhThanh(
+                        tinhThanh.trim(),
+                        theLoai,
+                        TrangThaiHomeStay.DA_DUYET,
+                        ngayNhan,
+                        ngayTra,
+                        soNguoi,
+                        TrangThaiPhong.HOAT_DONG,
+                        TrangThai.DANG_HOAT_DONG,
+                        pageable
+                );
+
         return homeStayHelper.mapPageHomeStayToDTO(homeStays);
     }
-
     @Override
     @Transactional(readOnly = true)
     public Page<HomeStayDTO> layDanhSachHomeStayKhamPha(int trang, int kichThuoc) {

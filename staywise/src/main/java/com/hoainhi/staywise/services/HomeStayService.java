@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -26,10 +27,12 @@ public interface HomeStayService {
     Page<HomeStayDTO> timKiemHomeStay(
             String tinhThanh,
             TheLoaiHomeStay theLoai,
+            LocalDate ngayNhanPhong,
+            LocalDate ngayTraPhong,
+            Integer soNguoi,
             int trang,
             int kichThuoc
     );
-
     Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
             int trang,
             int kichThuoc

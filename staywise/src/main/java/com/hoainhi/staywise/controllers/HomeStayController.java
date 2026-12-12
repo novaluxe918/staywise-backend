@@ -11,12 +11,14 @@ import com.hoainhi.staywise.services.serviceimpl.HinhAnhHomeStaySeviceImpl;
 import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
@@ -139,8 +141,23 @@ public class HomeStayController {
     @GetMapping("/tim-kiem")
     public ResponseEntity<?> timKiemHomeStay(
             @RequestParam String tinhThanh,
-            @RequestParam(required = false) TheLoaiHomeStay loaiHomeStay,
+
+            @RequestParam(required = false)
+            TheLoaiHomeStay loaiHomeStay,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate ngayNhanPhong,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate ngayTraPhong,
+
+            @RequestParam
+            Integer soNguoi,
+
             @RequestParam(defaultValue = "0") int trang,
+
             @RequestParam(defaultValue = "8") int kichThuoc
     ) {
         if (trang < 0 || kichThuoc < 1 || kichThuoc > 50) {
@@ -152,6 +169,9 @@ public class HomeStayController {
                 homeStayService.timKiemHomeStay(
                         tinhThanh,
                         loaiHomeStay,
+                        ngayNhanPhong,
+                        ngayTraPhong,
+                        soNguoi,
                         trang,
                         kichThuoc
                 );
@@ -165,13 +185,12 @@ public class HomeStayController {
             @RequestParam(defaultValue = "8") int kichThuoc
     ) {
 
-        // Kiểm tra thông tin phân trang
         if (trang < 0 || kichThuoc < 1 || kichThuoc > 50) {
             return ResponseEntity.badRequest()
                     .body("Thông tin phân trang không hợp lệ!");
         }
 
-        // Gọi Service lấy danh sách HomeStay
+
         Page<HomeStayDTO> ketQua =
                 homeStayService.layDanhSachHomeStayKhamPha(
                         trang,

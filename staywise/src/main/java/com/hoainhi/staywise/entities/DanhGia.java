@@ -23,7 +23,7 @@ public class DanhGia {
     @JoinColumn(name = "maHomeStay", nullable = false)
     private HomeStay homeStay;
 
-    @ManyToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "maDatPhong", nullable = false)
     private DatPhong datPhong;
 
@@ -39,8 +39,6 @@ public class DanhGia {
     @Enumerated(EnumType.STRING)
     @Column(name = "trangThai")
     private TrangThaiDanhGia trangThaiDanhGia;
-
-
 
 
 }
