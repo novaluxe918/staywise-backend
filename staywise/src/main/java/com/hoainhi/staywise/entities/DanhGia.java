@@ -23,9 +23,6 @@ public class DanhGia {
     @JoinColumn(name = "maHomeStay", nullable = false)
     private HomeStay homeStay;
 
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "maDatPhong", nullable = false)
-    private DatPhong datPhong;
 
     @Column(name = "soSao")
     private int soSao;
