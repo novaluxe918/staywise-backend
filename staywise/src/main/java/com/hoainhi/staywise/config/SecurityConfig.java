@@ -84,7 +84,11 @@ public class SecurityConfig {
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/khuyen-mai/homestay-uu-dai/**").permitAll()
                         .requestMatchers("/dat-phong/**").authenticated()
-
+                        .requestMatchers(
+                                "/api/ai/chat",
+                                "/api/ai/phan-tich",
+                                "/api/ai/tim-kiem"
+                        ).permitAll()
                         .requestMatchers("/hanh-chinh/**").permitAll()
 
                         .requestMatchers(

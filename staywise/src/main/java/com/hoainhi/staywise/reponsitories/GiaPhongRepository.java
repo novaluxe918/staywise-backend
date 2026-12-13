@@ -92,4 +92,21 @@ public interface GiaPhongRepository extends JpaRepository<GiaPhong, Long> {
             @Param("trangThai") TrangThai trangThai,
             @Param("ngayHienTai") LocalDate ngayHienTai
     );
+
+
+    @Query("""
+    SELECT gp
+    FROM GiaPhong gp
+    WHERE gp.phong.id IN :danhSachMaPhong
+      AND gp.trangThai = :trangThai
+      AND FUNCTION('DATE', gp.ngayBatDau) <= :cuoiNgay
+      AND FUNCTION('DATE', gp.ngayKetThuc) >= :dauNgay
+    ORDER BY gp.ngayBatDau DESC
+""")
+    List<GiaPhong> findGiaPhongTheoDanhSachPhong(
+            @Param("danhSachMaPhong") List<Long> danhSachMaPhong,
+            @Param("trangThai") TrangThai trangThai,
+            @Param("dauNgay") LocalDate dauNgay,
+            @Param("cuoiNgay") LocalDate cuoiNgay
+    );
 }

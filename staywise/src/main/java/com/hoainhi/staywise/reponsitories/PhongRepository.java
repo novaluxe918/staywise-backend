@@ -2,10 +2,7 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.entities.Phong;
-import com.hoainhi.staywise.enums.TheLoaiNguoi;
-import com.hoainhi.staywise.enums.TrangThai;
-import com.hoainhi.staywise.enums.TrangThaiDatPhong;
-import com.hoainhi.staywise.enums.TrangThaiPhong;
+import com.hoainhi.staywise.enums.*;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -46,23 +43,23 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
     WHERE p.trangThaiPhong = :trangThaiHoatDong
       AND p.homeStay.id = :maHomeStay
 
-                    AND COALESCE(
-                        (
-                            SELECT SUM(sn.soLuong)
-                            FROM SoNguoi sn
-                            WHERE sn.phong = p
-                              AND sn.theLoaiNguoi = :loaiNguoiLon
-                        ), 0
-                    ) = :nguoiLon
+               AND COALESCE(
+                                   (
+                                       SELECT SUM(sn.soLuong)
+                                       FROM SoNguoi sn
+                                       WHERE sn.phong = p
+                                         AND sn.theLoaiNguoi = :loaiNguoiLon
+                                   ), 0
+                               ) >= :nguoiLon
 
-                    AND COALESCE(
-                        (
-                            SELECT SUM(sn.soLuong)
-                            FROM SoNguoi sn
-                            WHERE sn.phong = p
-                              AND sn.theLoaiNguoi = :loaiTreEm
-                        ), 0
-                    ) = :treEm
+             AND COALESCE(
+                                 (
+                                     SELECT SUM(sn.soLuong)
+                                     FROM SoNguoi sn
+                                     WHERE sn.phong = p
+                                       AND sn.theLoaiNguoi = :loaiTreEm
+                                 ), 0
+                             ) >= :treEm
 
       AND NOT EXISTS (
           SELECT dp.id
@@ -118,5 +115,44 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
             @Param("ngayTraPhong") LocalDateTime ngayTraPhong,
             @Param("trangThaiDatPhong") List<TrangThaiDatPhong> trangThaiDatPhong,
             Pageable pageable
+    );
+
+
+    @Query("""
+    SELECT DISTINCT p
+    FROM Phong p
+    JOIN FETCH p.homeStay hs
+    LEFT JOIN FETCH p.soNguois sn
+    WHERE p.trangThaiPhong = :trangThaiPhong
+      AND hs.trangThaiHomeStay = :trangThaiHomeStay
+
+            AND (
+                :tinhThanh IS NULL
+                OR LOWER(TRIM(hs.tinhThanh)) LIKE
+                   CONCAT('%', LOWER(TRIM(:tinhThanh)), '%')
+            )
+
+      AND (
+          :phuongXa IS NULL
+          OR LOWER(TRIM(hs.phuongXa)) = LOWER(TRIM(:phuongXa))
+      )
+
+      AND (
+          :theLoaiHomeStay IS NULL
+          OR hs.theLoaiHomeStay = :theLoaiHomeStay
+      )
+
+      AND (
+          :loaiPhong IS NULL
+          OR p.loaiPhong = :loaiPhong
+      )
+    """)
+    List<Phong> timPhongUngVienChoAI(
+            @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
+            @Param("trangThaiHomeStay") TrangThaiHomeStay trangThaiHomeStay,
+            @Param("tinhThanh") String tinhThanh,
+            @Param("phuongXa") String phuongXa,
+            @Param("theLoaiHomeStay") TheLoaiHomeStay theLoaiHomeStay,
+            @Param("loaiPhong") LoaiPhong loaiPhong
     );
 }
