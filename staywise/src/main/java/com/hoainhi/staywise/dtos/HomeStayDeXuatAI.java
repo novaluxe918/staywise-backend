@@ -23,4 +23,6 @@ public class HomeStayDeXuatAI {
     private List<PhongDeXuatAI> danhSachPhong;
 
     private BigDecimal tongTien;
+
+    private BigDecimal giaThapNhat;
 }

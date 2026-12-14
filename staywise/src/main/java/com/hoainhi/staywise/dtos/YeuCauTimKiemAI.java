@@ -16,7 +16,7 @@ public class YeuCauTimKiemAI {
 
     private TheLoaiHomeStay theLoaiHomeStay;
 
-    private LoaiPhong loaiPhong;
+    private String loaiPhong;
 
     private LocalDate ngayNhanPhong;
 
@@ -29,4 +29,6 @@ public class YeuCauTimKiemAI {
     private BigDecimal nganSach;
 
     private LoaiNganSachAI loaiNganSach;
+
+    private String loaiTimKiem;
 }

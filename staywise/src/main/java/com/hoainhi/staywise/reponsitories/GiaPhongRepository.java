@@ -3,6 +3,7 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.GiaPhong;
 import com.hoainhi.staywise.enums.TrangThai;
+import com.hoainhi.staywise.enums.TrangThaiPhong;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -45,22 +46,22 @@ public interface GiaPhongRepository extends JpaRepository<GiaPhong, Long> {
     // Lấy danh sách giá phòng của một phòng
     List<GiaPhong> findByPhong_IdOrderByNgayBatDauAsc(Long maPhong);
 
-    // Lấy giá thấp nhất của từng Homestay trong ngày hiện tại
     @Query("""
-        SELECT gp.phong.homeStay.id, MIN(gp.giaPhong)
-        FROM GiaPhong gp
-        WHERE gp.phong.homeStay.id IN :danhSachMaHomeStay
-          AND gp.trangThai = :trangThai
-          AND FUNCTION('DATE', gp.ngayBatDau) <= :ngayHienTai
-          AND FUNCTION('DATE', gp.ngayKetThuc) >= :ngayHienTai
-        GROUP BY gp.phong.homeStay.id
-    """)
+    SELECT gp.phong.homeStay.id, MIN(gp.giaPhong)
+    FROM GiaPhong gp
+    WHERE gp.phong.homeStay.id IN :danhSachMaHomeStay
+      AND gp.trangThai = :trangThai
+      AND gp.phong.trangThaiPhong = :trangThaiPhong
+      AND FUNCTION('DATE', gp.ngayBatDau) <= :ngayHienTai
+      AND FUNCTION('DATE', gp.ngayKetThuc) >= :ngayHienTai
+    GROUP BY gp.phong.homeStay.id
+""")
     List<Object[]> findGiaThapNhatTheoDanhSachHomeStay(
             @Param("danhSachMaHomeStay") List<Long> danhSachMaHomeStay,
             @Param("trangThai") TrangThai trangThai,
+            @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
             @Param("ngayHienTai") LocalDate ngayHienTai
     );
-
     // Lấy giá phòng đang có hiệu lực theo ngày
     @Query("""
         SELECT gp

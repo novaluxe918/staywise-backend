@@ -153,15 +153,19 @@ public class AIGhepPhongHelper {
             return true;
         }
 
-        if (!coNgay || loaiNganSach == null) {
+        if (loaiNganSach == null) {
             return false;
         }
 
         // Ngân sách cho toàn bộ chuyến đi
         if (loaiNganSach == LoaiNganSachAI.TOAN_BO_CHUYEN_DI) {
+
+            if (!coNgay) {
+                return false;
+            }
+
             return tongTien.compareTo(nganSach) <= 0;
         }
-
         // Ngân sách cho mỗi đêm
         if (loaiNganSach == LoaiNganSachAI.THEO_DEM) {
 

@@ -236,4 +236,84 @@ public class AIPhongHelper {
         return dto;
     }
 
+
+    public List<AIPhongUngVien> layGiaPhongHienTai(
+            List<AIPhongUngVien> danhSachPhong
+    ) {
+
+        if (danhSachPhong == null || danhSachPhong.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        LocalDate ngayHienTai = LocalDate.now();
+
+        List<Long> danhSachMaPhong = danhSachPhong.stream()
+                .map(p -> p.getPhong().getId())
+                .toList();
+
+        List<GiaPhong> danhSachGia =
+                giaPhongRepository.findGiaPhongHienHanhTheoDanhSachPhong(
+                        danhSachMaPhong,
+                        TrangThai.DANG_HOAT_DONG,
+                        ngayHienTai
+                );
+
+
+        Map<Long, List<GiaPhong>> giaTheoPhong = new HashMap<>();
+
+        for (GiaPhong gia : danhSachGia) {
+            Long maPhong = gia.getPhong().getId();
+
+            giaTheoPhong
+                    .computeIfAbsent(maPhong, k -> new ArrayList<>())
+                    .add(gia);
+        }
+
+        List<AIPhongUngVien> ketQua = new ArrayList<>();
+
+        for (AIPhongUngVien ungVien : danhSachPhong) {
+
+            Long maPhong = ungVien.getPhong().getId();
+
+            List<GiaPhong> danhSachGiaCuaPhong =
+                    giaTheoPhong.getOrDefault(
+                            maPhong,
+                            Collections.emptyList()
+                    );
+
+
+            Optional<GiaPhong> giaApDung = danhSachGiaCuaPhong.stream()
+                    .filter(gia -> gia.getGiaPhong() != null)
+                    .max(
+                            Comparator.comparing(GiaPhong::getNgayBatDau)
+                                    .thenComparing(GiaPhong::getId)
+                    );
+
+
+            if (giaApDung.isEmpty()) {
+                continue;
+            }
+
+            BigDecimal gia = giaApDung.get().getGiaPhong();
+
+
+            Map<LocalDate, BigDecimal> giaTheoNgay = new HashMap<>();
+            giaTheoNgay.put(ngayHienTai, gia);
+
+            ungVien.setGiaTheoNgay(giaTheoNgay);
+
+            ungVien.setTongTien(gia);
+
+            ChiTietGiaPhongAI chiTiet = new ChiTietGiaPhongAI();
+            chiTiet.setNgay(ngayHienTai);
+            chiTiet.setGiaPhong(gia);
+
+            ungVien.setChiTietGia(List.of(chiTiet));
+
+            ketQua.add(ungVien);
+        }
+
+        return ketQua;
+    }
+
 }
