@@ -11,11 +11,20 @@ import java.util.List;
 
 @Repository
 public interface DanhGiaRepository extends JpaRepository<DanhGia, Long> {
-    List<DanhGia> findByHomeStay_IdOrderByNgayDanhGiaDesc(Long maHomeStay);
+    List<DanhGia> findByHomeStay_IdAndTrangThaiDanhGiaOrderByNgayDanhGiaDesc(
+            Long maHomeStay,
+            TrangThaiDanhGia trangThaiDanhGia
+    );
 
-    // Đếm số đánh giá của HomeStay
+
     long countByHomeStay_Id(Long maHomeStay);
 
-    // Tính tổng số sao
+
+    long countByHomeStay_IdAndSoSao(Long maHomeStay, int soSao);
+
+    long countByHomeStay_IdAndPhanHoiIsNotNull(Long maHomeStay);
+
+    List<DanhGia> findAllByOrderByNgayDanhGiaDesc();
+
     List<DanhGia> findByHomeStay_Id(Long maHomeStay);
 }

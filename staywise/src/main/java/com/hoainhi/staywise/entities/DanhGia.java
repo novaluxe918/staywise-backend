@@ -27,7 +27,7 @@ public class DanhGia {
     @Column(name = "soSao")
     private int soSao;
 
-    @Column(name = "noiDung", columnDefinition = " text")
+    @Column(name = "noiDung", columnDefinition = "TEXT")
     private String noiDung;
 
     @Column(name = "ngayDanhGia")
@@ -37,5 +37,11 @@ public class DanhGia {
     @Column(name = "trangThai")
     private TrangThaiDanhGia trangThaiDanhGia;
 
+
+    @Column(name = "phanHoi", columnDefinition = "TEXT")
+    private String phanHoi;
+
+    @Column(name = "ngayPhanHoi")
+    private LocalDateTime ngayPhanHoi;
 
 }

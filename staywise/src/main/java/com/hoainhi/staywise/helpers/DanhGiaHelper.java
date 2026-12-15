@@ -24,7 +24,8 @@ public class DanhGiaHelper {
         dto.setSoSao(danhGia.getSoSao());
         dto.setNoiDung(danhGia.getNoiDung());
         dto.setNgayDanhGia(danhGia.getNgayDanhGia());
-
+        dto.setPhanHoi(danhGia.getPhanHoi());
+        dto.setNgayPhanHoi(danhGia.getNgayPhanHoi());
         return dto;
     }
 }

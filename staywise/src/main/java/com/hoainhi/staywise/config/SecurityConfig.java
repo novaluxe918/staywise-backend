@@ -6,6 +6,7 @@ import com.hoainhi.staywise.security.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -17,6 +18,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -88,6 +90,16 @@ public class SecurityConfig {
                                 "/api/ai/chat",
                                 "/api/ai/phan-tich",
                                 "/api/ai/tim-kiem"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/danh-gia/chu-home-stay/**",
+                                "/danh-gia/*/phan-hoi"
+                        ).hasRole("OWNER")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/danh-gia/**"
                         ).permitAll()
                         .requestMatchers("/hanh-chinh/**").permitAll()
 

@@ -24,4 +24,7 @@ public class DanhGiaResponse {
     private String noiDung;
 
     private LocalDateTime ngayDanhGia;
+
+    private String phanHoi;
+    private LocalDateTime ngayPhanHoi;
 }
