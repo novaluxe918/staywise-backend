@@ -88,8 +88,7 @@ public class SecurityConfig {
                         .requestMatchers("/dat-phong/**").authenticated()
                         .requestMatchers(
                                 "/api/ai/chat",
-                                "/api/ai/phan-tich",
-                                "/api/ai/tim-kiem"
+                                "/api/ai/tu-van"
                         ).permitAll()
 
                         .requestMatchers(

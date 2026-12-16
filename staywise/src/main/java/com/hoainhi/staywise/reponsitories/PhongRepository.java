@@ -118,41 +118,4 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
     );
 
 
-    @Query("""
-    SELECT DISTINCT p
-    FROM Phong p
-    JOIN FETCH p.homeStay hs
-    LEFT JOIN FETCH p.soNguois sn
-    WHERE p.trangThaiPhong = :trangThaiPhong
-      AND hs.trangThaiHomeStay = :trangThaiHomeStay
-
-            AND (
-                :tinhThanh IS NULL
-                OR LOWER(TRIM(hs.tinhThanh)) LIKE
-                   CONCAT('%', LOWER(TRIM(:tinhThanh)), '%')
-            )
-
-      AND (
-          :phuongXa IS NULL
-          OR LOWER(TRIM(hs.phuongXa)) = LOWER(TRIM(:phuongXa))
-      )
-
-      AND (
-          :theLoaiHomeStay IS NULL
-          OR hs.theLoaiHomeStay = :theLoaiHomeStay
-      )
-
-      AND (
-          :loaiPhong IS NULL
-          OR p.loaiPhong = :loaiPhong
-      )
-    """)
-    List<Phong> timPhongUngVienChoAI(
-            @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
-            @Param("trangThaiHomeStay") TrangThaiHomeStay trangThaiHomeStay,
-            @Param("tinhThanh") String tinhThanh,
-            @Param("phuongXa") String phuongXa,
-            @Param("theLoaiHomeStay") TheLoaiHomeStay theLoaiHomeStay,
-            @Param("loaiPhong") LoaiPhong loaiPhong
-    );
 }

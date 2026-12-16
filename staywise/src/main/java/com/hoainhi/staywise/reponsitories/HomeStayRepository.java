@@ -97,30 +97,8 @@ public interface HomeStayRepository extends JpaRepository<HomeStay, Long> {
 
 
 
-    @Query("""
-    SELECT h
-    FROM HomeStay h
-    WHERE h.trangThaiHomeStay = :trangThai
-      AND (
-          :tinhThanh IS NULL
-          OR LOWER(h.tinhThanh) LIKE
-             LOWER(CONCAT('%', :tinhThanh, '%'))
-      )
-      AND (
-          :phuongXa IS NULL
-          OR LOWER(h.phuongXa) LIKE
-             LOWER(CONCAT('%', :phuongXa, '%'))
-      )
-      AND (
-          :theLoai IS NULL
-          OR h.theLoaiHomeStay = :theLoai
-      )
-""")
-    List<HomeStay> timHomeStayChoAI(
-            @Param("trangThai") TrangThaiHomeStay trangThai,
-            @Param("tinhThanh") String tinhThanh,
-            @Param("phuongXa") String phuongXa,
-            @Param("theLoai") TheLoaiHomeStay theLoai
-    );
+
+    @Query("SELECT DISTINCT h FROM HomeStay h LEFT JOIN FETCH h.phongs WHERE h.trangThaiHomeStay = :trangThai")
+    List<HomeStay> findAllActiveWithRooms(@Param("trangThai") TrangThaiHomeStay trangThai);
 
 }
