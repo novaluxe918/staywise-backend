@@ -53,20 +53,22 @@ public class KhuyenMaiPhongHelper {
         NguoiDung user = nguoiDungRepository.findByEmail(auth.getName())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng!"));
 
-        if (user.getVaiTro() != VaiTro.ADMIN && user.getVaiTro() != VaiTro.OWNER) {
+        if (user.getVaiTro() != VaiTro.SUPER_ADMIN
+                && user.getVaiTro() != VaiTro.ADMIN
+                && user.getVaiTro() != VaiTro.OWNER) {
             throw new RuntimeException("Bạn không có quyền thực hiện thao tác này!");
         }
+
         return user;
     }
 
     public NguoiDung getAuthenticatedAdmin() {
         NguoiDung user = getAuthenticatedManager();
-        if (user.getVaiTro() != VaiTro.ADMIN) {
+        if (user.getVaiTro() != VaiTro.SUPER_ADMIN && user.getVaiTro() != VaiTro.ADMIN) {
             throw new RuntimeException("Chỉ ADMIN mới có quyền thực hiện thao tác này!");
         }
         return user;
     }
-
 
     public Phong validateAndGetPhong(Long maPhong, Long maHomeStay, NguoiDung user) {
         if (maHomeStay == null) {
