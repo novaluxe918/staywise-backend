@@ -8,6 +8,7 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/phong")
@@ -97,6 +99,47 @@ public class PhongController {
 
 
     }
+
+    @GetMapping("/search/{maHomeStay}")
+    public ResponseEntity<?> locPhongTheoHomeStay(
+            @PathVariable Long maHomeStay,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "5") int kichThuoc
+    ) {
+        try {
+            Page<PhongDTO> danhSachPhong = phongService.locPhongTheoHomeStay(maHomeStay, trang, kichThuoc);
+            return ResponseEntity.ok(danhSachPhong);
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi lấy danh sách phòng: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/search-gia/{maHomeStay}")
+    public ResponseEntity<?> timPhongCoGia(
+            @PathVariable Long maHomeStay,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkIn,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate checkOut,
+            @RequestParam(defaultValue = "2") Integer nguoiLon,
+            @RequestParam(defaultValue = "0") Integer treEm,
+            @RequestParam(defaultValue = "0") int trang,
+            @RequestParam(defaultValue = "5") int kichThuoc
+    ) {
+        try {
+            Page<PhongDTO> ketQua = phongService.timPhongCoGia(
+                    maHomeStay, checkIn, checkOut, nguoiLon, treEm, trang, kichThuoc
+            );
+            return ResponseEntity.ok(ketQua);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi tìm kiếm phòng: " + e.getMessage());
+        }
+    }
+
 
 
 

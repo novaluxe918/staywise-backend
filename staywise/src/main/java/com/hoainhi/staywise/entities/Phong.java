@@ -25,6 +25,7 @@ public class Phong {
 
     @ManyToOne
     @JoinColumn(name = "maHomeStay", nullable = false)
+    @JsonIgnore
     private HomeStay homeStay;
 
     @Column(name = "tenphong", columnDefinition = "varchar(100) ")
@@ -50,21 +51,27 @@ public class Phong {
 
     @OneToMany(mappedBy = "phong", cascade = CascadeType.ALL,
             orphanRemoval = true,  fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<ChiTietGiuong> chiTietGiuongs = new ArrayList<>();
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<SoNguoi> soNguois = new ArrayList<>();
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<GiaPhong> giaPhongs;
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<DuDoanGia> duDoanGias;
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<DatPhong> datPhongs;
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<KhuyenMaiPhong> khuyenMaiPhongs;
 
     @OneToMany(mappedBy = "phong", fetch = FetchType.LAZY)

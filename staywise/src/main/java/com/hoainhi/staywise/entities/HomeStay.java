@@ -77,6 +77,7 @@ public class HomeStay {
    private List<HomeStayDichVu> homeStayDichVus = new ArrayList<>();
 
     @OneToMany(mappedBy = "homeStay", fetch = FetchType.LAZY)
+    @JsonIgnore
     private List<Phong> phongs;
 
     @OneToMany(mappedBy = "homeStay", fetch = FetchType.LAZY)

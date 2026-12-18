@@ -4,10 +4,7 @@ import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
 import com.hoainhi.staywise.entities.Phong;
-import com.hoainhi.staywise.enums.TheLoaiNguoi;
-import com.hoainhi.staywise.enums.TrangThaiDatPhong;
-import com.hoainhi.staywise.enums.TrangThaiHomeStay;
-import com.hoainhi.staywise.enums.TrangThaiPhong;
+import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.helpers.PhongHelper;
 import com.hoainhi.staywise.reponsitories.HomeStayRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
@@ -169,4 +166,74 @@ public class PhongServiceImpl implements PhongService {
             return dto;
         });
     }
+
+    @Override
+    public Page<PhongDTO> locPhongTheoHomeStay(Long maHomeStay, int trang, int kichThuoc) {
+        Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
+        Page<Phong> pagePhong = phongRepository.findDistinctByHomeStay_IdAndTrangThaiPhongNot(
+                pageable,
+                maHomeStay,
+                TrangThaiPhong.DA_XOA
+        );
+        return pagePhong.map(phongHelper::mapToPhongDTOCoBan);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<PhongDTO> timPhongCoGia(
+            Long maHomeStay,
+            LocalDate checkIn,
+            LocalDate checkOut,
+            Integer nguoiLon,
+            Integer treEm,
+            int trang,
+            int kichThuoc
+    ) {
+        if (checkIn == null || checkOut == null) {
+            throw new IllegalArgumentException("Vui lòng chọn ngày nhận và trả phòng!");
+        }
+        if (checkIn.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Ngày nhận phòng không được ở quá khứ!");
+        }
+        if (!checkOut.isAfter(checkIn)) {
+            throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng ít nhất 1 đêm!");
+        }
+
+        int soNguoiLon = (nguoiLon == null || nguoiLon < 1) ? 1 : nguoiLon;
+        int soTreEm = (treEm == null || treEm < 0) ? 0 : treEm;
+
+        LocalDateTime thoiGianNhanPhong = checkIn.atStartOfDay();
+        LocalDateTime thoiGianDemCuoi = checkOut.minusDays(1).atStartOfDay();
+        Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
+
+        Page<Phong> pagePhong = phongRepository.timPhongCoGiaTrongKhoangNgay(
+                maHomeStay,
+                TrangThaiPhong.HOAT_DONG,
+                TrangThai.DANG_HOAT_DONG,
+                thoiGianNhanPhong,
+                thoiGianDemCuoi,
+                soNguoiLon,
+                soTreEm,
+                TheLoaiNguoi.NGUOI_LON,
+                TheLoaiNguoi.TRE_EM,
+                pageable
+        );
+
+        Map<Long, KhuyenMaiPhong> mapKhuyenMai = phongHelper.layMapKhuyenMaiTheoHomeStay(maHomeStay);
+
+        return pagePhong.map(phong -> {
+            PhongDTO dto = phongHelper.mapToPhongDTOCoBan(phong);
+            phongHelper.ganThongTinGia(
+                    dto,
+                    phong,
+                    checkIn,
+                    checkOut,
+                    mapKhuyenMai.get(phong.getId())
+            );
+            return dto;
+        });
+    }
+
+
+
 }
