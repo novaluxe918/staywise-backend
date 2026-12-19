@@ -1,4 +1,4 @@
-package com.hoainhi.staywise.response;
+package com.hoainhi.staywise.dtos;
 
 import com.hoainhi.staywise.enums.TrangThaiXacMinh;
 import lombok.Data;

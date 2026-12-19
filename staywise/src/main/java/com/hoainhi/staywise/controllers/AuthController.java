@@ -2,7 +2,7 @@ package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.DangKyDTO;
 import com.hoainhi.staywise.dtos.DangNhapDTO;
-import com.hoainhi.staywise.response.DangNhapResponse;
+import com.hoainhi.staywise.dtos.DangNhapResponse;
 import com.hoainhi.staywise.services.serviceimpl.AuthServiceImpl;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;

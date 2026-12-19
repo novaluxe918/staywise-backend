@@ -12,18 +12,10 @@ import java.util.List;
 
 @Repository
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
-    @Query("""
-        SELECT dp
-        FROM DatPhong dp
-        WHERE dp.phong.id IN :danhSachMaPhong
-          AND dp.ngayNhanPhong < :ngayTraPhong
-          AND dp.ngayTraPhong > :ngayNhanPhong
-          AND dp.trangThaiDatPhong IN :trangThaiDatPhong
-    """)
-    List<DatPhong> findDatPhongTrungLich(
-            @Param("danhSachMaPhong") List<Long> danhSachMaPhong,
-            @Param("ngayNhanPhong") LocalDateTime ngayNhanPhong,
-            @Param("ngayTraPhong") LocalDateTime ngayTraPhong,
-            @Param("trangThaiDatPhong") List<TrangThaiDatPhong> trangThaiDatPhong
-    );
+    List<DatPhong> findByNguoiDung_IdOrderByNgayDatDesc(Long maNguoiDung);
+    List<DatPhong> findByPhong_HomeStay_IdAndTrangThaiDatPhongOrderByNgayDatDesc(
+            Long maHomeStay, TrangThaiDatPhong trangThai);
+
+    List<DatPhong> findByPhong_HomeStay_IdOrderByNgayDatDesc(Long maHomeStay);
+
 }

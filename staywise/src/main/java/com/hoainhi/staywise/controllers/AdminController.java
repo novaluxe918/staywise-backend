@@ -2,7 +2,7 @@ package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.CapNhatTrangThaiXacMinhDTO;
 import com.hoainhi.staywise.enums.VaiTro;
-import com.hoainhi.staywise.response.NguoiDungResponseDTO;
+import com.hoainhi.staywise.dtos.NguoiDungResponseDTO;
 import com.hoainhi.staywise.dtos.TuChoiHomeStayDTO;
 import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;

@@ -37,4 +37,5 @@ public class ThanhToan {
     @Enumerated(EnumType.STRING)
     @Column(name = "trangthai")
     private TrangThaiThanhToan trangThaiThanhToan;
+
 }

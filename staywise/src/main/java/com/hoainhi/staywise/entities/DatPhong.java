@@ -48,7 +48,7 @@ public class DatPhong {
     @Column(name = "trangthai")
    private TrangThaiDatPhong trangThaiDatPhong;
 
-    @OneToMany(mappedBy = "datPhong", fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "datPhong", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SoNguoiDat> soNguoiDats;
 
     @Enumerated(EnumType.STRING)

@@ -1,8 +1,8 @@
 package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.DanhGiaDTO;
-import com.hoainhi.staywise.response.DanhGiaResponse;
-import com.hoainhi.staywise.response.DanhGiaThongKeResponse;
+import com.hoainhi.staywise.dtos.DanhGiaResponse;
+import com.hoainhi.staywise.dtos.DanhGiaThongKeResponse;
 import com.hoainhi.staywise.services.serviceimpl.DanhGiaServiceImpl;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,8 +1,8 @@
 package com.hoainhi.staywise.services;
 
 import com.hoainhi.staywise.dtos.DanhGiaDTO;
-import com.hoainhi.staywise.response.DanhGiaResponse;
-import com.hoainhi.staywise.response.DanhGiaThongKeResponse;
+import com.hoainhi.staywise.dtos.DanhGiaResponse;
+import com.hoainhi.staywise.dtos.DanhGiaThongKeResponse;
 
 import java.util.List;
 

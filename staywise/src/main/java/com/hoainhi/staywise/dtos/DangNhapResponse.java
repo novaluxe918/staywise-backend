@@ -1,4 +1,4 @@
-package com.hoainhi.staywise.response;
+package com.hoainhi.staywise.dtos;
 
 
 public record DangNhapResponse(

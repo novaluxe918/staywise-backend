@@ -1,115 +1,139 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
-import com.hoainhi.staywise.config.CauHinhDatPhong;
-import com.hoainhi.staywise.dtos.DatPhongDTO;
-import com.hoainhi.staywise.dtos.SoNguoiDTO;
+import com.hoainhi.staywise.dtos.DatPhongDTORequest;
+import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
 import com.hoainhi.staywise.entities.DatPhong;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.entities.SoNguoiDat;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.reponsitories.DatPhongRepository;
+import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
-import com.hoainhi.staywise.reponsitories.SoNguoiDatRepository;
 import com.hoainhi.staywise.services.DatPhongService;
-import org.hibernate.annotations.Audited;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class DatPhongServiceImpl implements DatPhongService {
     @Autowired
-    private PhongRepository phongRepository;
-
-    @Autowired
     private DatPhongRepository datPhongRepository;
 
     @Autowired
-    private SoNguoiDatRepository soNguoiDatRepository;
+    private NguoiDungRepository nguoiDungRepository;
 
     @Autowired
-    private CauHinhDatPhong cauHinhDatPhong;
+    private PhongRepository phongRepository;
 
     @Override
-    public String taoDatPhong(DatPhongDTO dto, NguoiDung nguoiDung) {
-        if (dto.getDanhSachMaPhong() == null
-                || dto.getDanhSachMaPhong().isEmpty()) {
-            throw new RuntimeException("Vui lòng chọn ít nhất 1 phòng!");
+    @Transactional
+    public DatPhongDTOResponse taoDatPhong(DatPhongDTORequest request) {
+        NguoiDung nguoiDung = nguoiDungRepository.findById(request.getMaNguoiDung())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+
+        Phong phong = phongRepository.findById(request.getMaPhong())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng"));
+
+        if (!request.getNgayTraPhong().isAfter(request.getNgayNhanPhong())) {
+            throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng");
         }
 
-        // 2. Kiểm tra ngày nhận và trả phòng
-        if (dto.getNgayNhanPhong() == null
-                || dto.getNgayTraPhong() == null) {
-            throw new RuntimeException("Vui lòng chọn ngày nhận và trả phòng!");
+        DatPhong datPhong = new DatPhong();
+        datPhong.setNguoiDung(nguoiDung);
+        datPhong.setPhong(phong);
+        datPhong.setNgayNhanPhong(request.getNgayNhanPhong());
+        datPhong.setNgayTraPhong(request.getNgayTraPhong());
+        datPhong.setNgayDat(LocalDateTime.now());
+        datPhong.setNgayCapNhat(LocalDateTime.now());
+        datPhong.setTongTien(request.getTongTien());
+        datPhong.setGhiChu(request.getGhiChu());
+        datPhong.setTheLoaiNguoi(request.getTheLoaiNguoi());
+        datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.CHO_XAC_NHAN);
+
+        if (request.getSoNguoiDats() != null && !request.getSoNguoiDats().isEmpty()) {
+            List<SoNguoiDat> danhSachSoNguoi = request.getSoNguoiDats().stream()
+                    .filter(item -> item.getSoLuong() > 0)
+                    .map(item -> {
+                        SoNguoiDat snd = new SoNguoiDat();
+                        snd.setDatPhong(datPhong); // Gán khóa ngoại maDatPhong
+                        snd.setTheLoaiNguoi(item.getTheLoaiNguoi());
+                        snd.setSoLuong(item.getSoLuong());
+                        return snd;
+                    })
+                    .toList();
+
+            datPhong.setSoNguoiDats(danhSachSoNguoi);
         }
 
-        if (!dto.getNgayTraPhong().isAfter(dto.getNgayNhanPhong())) {
-            throw new RuntimeException("Ngày trả phòng phải sau ngày nhận phòng!");
-        }
+        DatPhong saved = datPhongRepository.save(datPhong);
 
-        // 3. Backend tự động ghép giờ cố định
-        LocalDateTime thoiGianNhanPhong =
-                dto.getNgayNhanPhong()
-                        .atTime(cauHinhDatPhong.getGioNhanPhong());
-
-        LocalDateTime thoiGianTraPhong =
-                dto.getNgayTraPhong()
-                        .atTime(cauHinhDatPhong.getGioTraPhong());
-
-        // 4. Lặp qua danh sách phòng được chọn
-        for (Long maPhong : dto.getDanhSachMaPhong()) {
-
-            Phong phong = phongRepository.findById(maPhong)
-                    .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy phòng ID: " + maPhong));
-
-            DatPhong datPhong = new DatPhong();
-
-            datPhong.setNguoiDung(nguoiDung);
-            datPhong.setPhong(phong);
-
-
-            datPhong.setNgayNhanPhong(thoiGianNhanPhong);
-            datPhong.setNgayTraPhong(thoiGianTraPhong);
-
-            datPhong.setNgayDat(LocalDateTime.now());
-
-            datPhong.setTongTien(
-                    dto.getTongTien() != null
-                            ? dto.getTongTien()
-                            : BigDecimal.ZERO
-            );
-
-            datPhong.setGhiChu(dto.getGhiChu());
-
-            datPhong.setTrangThaiDatPhong(
-                    TrangThaiDatPhong.CHO_XAC_NHAN
-            );
-
-            datPhong = datPhongRepository.saveAndFlush(datPhong);
-
-            // 5. Lưu danh sách số người đặt
-            if (dto.getDanhSachSoNguoi() != null) {
-
-                for (SoNguoiDTO sn : dto.getDanhSachSoNguoi()) {
-
-                    if (sn.getSoLuong() > 0) {
-
-                        SoNguoiDat soNguoiDat = new SoNguoiDat();
-
-                        soNguoiDat.setDatPhong(datPhong);
-                        soNguoiDat.setTheLoaiNguoi(sn.getTheLoaiNguoi());
-                        soNguoiDat.setSoLuong(sn.getSoLuong());
-
-                        soNguoiDatRepository.save(soNguoiDat);
-                    }
-                }
-            }
-        }
-
-        return "Đặt phòng thành công!";
+        return DatPhongDTOResponse.builder()
+                .maDatPhong(saved.getId())
+                .maNguoiDung(saved.getNguoiDung().getId())
+                .maPhong(saved.getPhong().getId())
+                .ngayNhanPhong(saved.getNgayNhanPhong())
+                .ngayTraPhong(saved.getNgayTraPhong())
+                .ngayDat(saved.getNgayDat())
+                .tongTien(saved.getTongTien())
+                .ghiChu(saved.getGhiChu())
+                .trangThaiDatPhong(saved.getTrangThaiDatPhong())
+                .message("Đặt phòng thành công! Vui lòng chờ chủ homestay xác nhận.")
+                .build();
     }
+
+
+    @Override
+    public DatPhongDTOResponse xacNhanDatPhong(Long maDatPhong) {
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt phòng"));
+
+        if (datPhong.getTrangThaiDatPhong() != TrangThaiDatPhong.CHO_XAC_NHAN) {
+            throw new IllegalStateException("Chỉ có thể xác nhận đơn đang ở trạng thái chờ xác nhận");
+        }
+
+        datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.DA_XAC_NHAN);
+        datPhong.setNgayCapNhat(LocalDateTime.now());
+
+        DatPhong updated = datPhongRepository.save(datPhong);
+
+        return DatPhongDTOResponse.builder()
+                .maDatPhong(updated.getId())
+                .maNguoiDung(updated.getNguoiDung().getId())
+                .maPhong(updated.getPhong().getId())
+                .ngayNhanPhong(updated.getNgayNhanPhong())
+                .ngayTraPhong(updated.getNgayTraPhong())
+                .ngayDat(updated.getNgayDat())
+                .tongTien(updated.getTongTien())
+                .ghiChu(updated.getGhiChu())
+                .trangThaiDatPhong(updated.getTrangThaiDatPhong())
+                .message("Đã xác nhận đơn đặt phòng thành công.")
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DatPhongDTOResponse> layDanhSachTheoHomeStay(Long maHomeStay, TrangThaiDatPhong trangThai) {
+        List<DatPhong> danhSach = (trangThai != null)
+                ? datPhongRepository.findByPhong_HomeStay_IdAndTrangThaiDatPhongOrderByNgayDatDesc(maHomeStay, trangThai)
+                : datPhongRepository.findByPhong_HomeStay_IdOrderByNgayDatDesc(maHomeStay);
+
+        return danhSach.stream().map(dp -> DatPhongDTOResponse.builder()
+                .maDatPhong(dp.getId())
+                .maNguoiDung(dp.getNguoiDung().getId())
+                .maPhong(dp.getPhong().getId())
+                .ngayNhanPhong(dp.getNgayNhanPhong())
+                .ngayTraPhong(dp.getNgayTraPhong())
+                .ngayDat(dp.getNgayDat())
+                .tongTien(dp.getTongTien())
+                .ghiChu(dp.getGhiChu())
+                .trangThaiDatPhong(dp.getTrangThaiDatPhong())
+                .build()
+        ).toList();
+    }
+
+
 }

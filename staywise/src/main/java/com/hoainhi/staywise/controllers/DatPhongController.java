@@ -1,27 +1,54 @@
 package com.hoainhi.staywise.controllers;
 
-import com.hoainhi.staywise.dtos.DatPhongDTO;
-import com.hoainhi.staywise.entities.NguoiDung;
+import com.hoainhi.staywise.dtos.DatPhongDTORequest;
+import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.services.serviceimpl.DatPhongServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/dat-phong")
 public class DatPhongController {
-
     @Autowired
     private DatPhongServiceImpl datPhongService;
 
     @PostMapping("/save")
-    public ResponseEntity<?> saveDatPhong(@RequestBody DatPhongDTO dto,
-                                          @AuthenticationPrincipal NguoiDung nguoiDung){
-        return ResponseEntity.ok(datPhongService.taoDatPhong(dto, nguoiDung));
+    public ResponseEntity<?> taoDatPhong(@RequestBody DatPhongDTORequest request) {
+        try {
+            DatPhongDTOResponse response = datPhongService.taoDatPhong(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi đặt phòng: " + e.getMessage());
+        }
+    }
+
+    @PatchMapping("/xac-nhan/{maDatPhong}")
+    public ResponseEntity<?> xacNhanDatPhong(@PathVariable Long maDatPhong) {
+        try {
+            DatPhongDTOResponse response = datPhongService.xacNhanDatPhong(maDatPhong);
+            return ResponseEntity.ok(response);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi xác nhận đơn: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/homestay/{maHomeStay}")
+    public ResponseEntity<List<DatPhongDTOResponse>> layDanhSachTheoHomeStay(
+            @PathVariable Long maHomeStay,
+            @RequestParam(required = false) TrangThaiDatPhong trangThai
+    ) {
+        return ResponseEntity.ok(datPhongService.layDanhSachTheoHomeStay(maHomeStay, trangThai));
     }
 
 }

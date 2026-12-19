@@ -2,7 +2,7 @@ package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
-import com.hoainhi.staywise.response.TheLoaiHomeStayResponse;
+import com.hoainhi.staywise.dtos.TheLoaiHomeStayResponse;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.enums.TheLoaiHomeStay;
 import com.hoainhi.staywise.enums.VaiTro;

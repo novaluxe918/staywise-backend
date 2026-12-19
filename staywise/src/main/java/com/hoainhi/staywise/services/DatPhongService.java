@@ -1,8 +1,14 @@
 package com.hoainhi.staywise.services;
 
-import com.hoainhi.staywise.dtos.DatPhongDTO;
-import com.hoainhi.staywise.entities.NguoiDung;
+import com.hoainhi.staywise.dtos.DatPhongDTORequest;
+import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
+
+import java.util.List;
 
 public interface DatPhongService {
-    String taoDatPhong(DatPhongDTO dto, NguoiDung nguoiDung);
+    DatPhongDTOResponse taoDatPhong(DatPhongDTORequest request);
+    DatPhongDTOResponse xacNhanDatPhong(Long maDatPhong);
+    List<DatPhongDTOResponse> layDanhSachTheoHomeStay(Long maHomeStay, TrangThaiDatPhong trangThai);
+
 }

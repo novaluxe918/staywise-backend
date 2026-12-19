@@ -1,7 +1,7 @@
 package com.hoainhi.staywise.helpers;
 
 import com.hoainhi.staywise.entities.DanhGia;
-import com.hoainhi.staywise.response.DanhGiaResponse;
+import com.hoainhi.staywise.dtos.DanhGiaResponse;
 import org.springframework.stereotype.Component;
 
 @Component
