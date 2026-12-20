@@ -6,6 +6,7 @@ import com.hoainhi.staywise.entities.KhuyenMaiPhong;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.helpers.PhongHelper;
+import com.hoainhi.staywise.reponsitories.DatPhongRepository;
 import com.hoainhi.staywise.reponsitories.HomeStayRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.PhongService;
@@ -19,8 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class PhongServiceImpl implements PhongService {
@@ -30,6 +33,9 @@ public class PhongServiceImpl implements PhongService {
 
     @Autowired
     private HomeStayRepository homeStayRepository;
+
+    @Autowired
+    private DatPhongRepository datPhongRepository;
 
     @Autowired
     private PhongHelper phongHelper;
@@ -219,6 +225,14 @@ public class PhongServiceImpl implements PhongService {
                 pageable
         );
 
+        Set<Long> maPhongDaDat = new HashSet<>(
+                datPhongRepository.findMaPhongDaDatTrongKhoangNgay(
+                        maHomeStay,
+                        checkIn.atTime(14, 0),
+                        checkOut.atTime(12, 0)
+                )
+        );
+
         Map<Long, KhuyenMaiPhong> mapKhuyenMai = phongHelper.layMapKhuyenMaiTheoHomeStay(maHomeStay);
 
         return pagePhong.map(phong -> {
@@ -230,10 +244,10 @@ public class PhongServiceImpl implements PhongService {
                     checkOut,
                     mapKhuyenMai.get(phong.getId())
             );
+            dto.setConPhong(!maPhongDaDat.contains(phong.getId()));
             return dto;
         });
     }
 
-
-
 }
+

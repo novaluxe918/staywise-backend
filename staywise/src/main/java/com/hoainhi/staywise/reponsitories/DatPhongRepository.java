@@ -13,9 +13,25 @@ import java.util.List;
 @Repository
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     List<DatPhong> findByNguoiDung_IdOrderByNgayDatDesc(Long maNguoiDung);
+    List<DatPhong> findByNguoiDung_IdAndTrangThaiDatPhongOrderByNgayDatDesc(
+            Long maNguoiDung, TrangThaiDatPhong trangThai);
+
     List<DatPhong> findByPhong_HomeStay_IdAndTrangThaiDatPhongOrderByNgayDatDesc(
             Long maHomeStay, TrangThaiDatPhong trangThai);
 
     List<DatPhong> findByPhong_HomeStay_IdOrderByNgayDatDesc(Long maHomeStay);
 
+    @Query("""
+    SELECT DISTINCT dp.phong.id
+    FROM DatPhong dp
+    WHERE dp.phong.homeStay.id = :maHomeStay
+      AND dp.trangThaiDatPhong IN ('CHO_XAC_NHAN', 'DA_XAC_NHAN')
+      AND dp.ngayNhanPhong < :checkOut
+      AND dp.ngayTraPhong > :checkIn
+""")
+    List<Long> findMaPhongDaDatTrongKhoangNgay(
+            @Param("maHomeStay") Long maHomeStay,
+            @Param("checkIn") LocalDateTime checkIn,
+            @Param("checkOut") LocalDateTime checkOut
+    );
 }

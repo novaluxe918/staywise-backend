@@ -10,5 +10,7 @@ public interface DatPhongService {
     DatPhongDTOResponse taoDatPhong(DatPhongDTORequest request);
     DatPhongDTOResponse xacNhanDatPhong(Long maDatPhong);
     List<DatPhongDTOResponse> layDanhSachTheoHomeStay(Long maHomeStay, TrangThaiDatPhong trangThai);
+    List<DatPhongDTOResponse> layLichSuDatPhong(Long maNguoiDung, TrangThaiDatPhong trangThai);
+
 
 }

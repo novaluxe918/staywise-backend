@@ -135,5 +135,27 @@ public class DatPhongServiceImpl implements DatPhongService {
         ).toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<DatPhongDTOResponse> layLichSuDatPhong(Long maNguoiDung, TrangThaiDatPhong trangThai) {
+        List<DatPhong> danhSach = (trangThai != null)
+                ? datPhongRepository.findByNguoiDung_IdAndTrangThaiDatPhongOrderByNgayDatDesc(maNguoiDung, trangThai)
+                : datPhongRepository.findByNguoiDung_IdOrderByNgayDatDesc(maNguoiDung);
+
+        return danhSach.stream()
+                .map(dp -> DatPhongDTOResponse.builder()
+                        .maDatPhong(dp.getId())
+                        .maNguoiDung(dp.getNguoiDung().getId())
+                        .maPhong(dp.getPhong().getId())
+                        .ngayNhanPhong(dp.getNgayNhanPhong())
+                        .ngayTraPhong(dp.getNgayTraPhong())
+                        .ngayDat(dp.getNgayDat())
+                        .tongTien(dp.getTongTien())
+                        .ghiChu(dp.getGhiChu())
+                        .trangThaiDatPhong(dp.getTrangThaiDatPhong())
+                        .build())
+                .toList();
+    }
+
 
 }

@@ -51,4 +51,12 @@ public class DatPhongController {
         return ResponseEntity.ok(datPhongService.layDanhSachTheoHomeStay(maHomeStay, trangThai));
     }
 
+    @GetMapping("/nguoi-dung/{maNguoiDung}")
+    public ResponseEntity<List<DatPhongDTOResponse>> layLichSuDatPhong(
+            @PathVariable Long maNguoiDung,
+            @RequestParam(required = false) TrangThaiDatPhong trangThai
+    ) {
+        return ResponseEntity.ok(datPhongService.layLichSuDatPhong(maNguoiDung, trangThai));
+    }
+
 }
