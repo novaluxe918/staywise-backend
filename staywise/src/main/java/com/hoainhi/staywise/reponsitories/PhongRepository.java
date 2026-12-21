@@ -124,28 +124,28 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
 
 
     @Query("""
-        SELECT DISTINCT p FROM Phong p
-        JOIN p.giaPhongs g
-        WHERE p.homeStay.id = :maHomeStay
-          AND p.trangThaiPhong = :trangThaiPhong
-          AND g.trangThai = :trangThaiGia
-          AND g.ngayBatDau <= :thoiGianNhanPhong
-          AND g.ngayKetThuc >= :thoiGianDemCuoi
-          AND EXISTS (
-              SELECT s1 FROM SoNguoi s1
-              WHERE s1.phong = p
-                AND s1.theLoaiNguoi = :loaiNguoiLon
-                AND s1.soLuong = :nguoiLon
+    SELECT DISTINCT p FROM Phong p
+    JOIN p.giaPhongs g
+    WHERE p.homeStay.id = :maHomeStay
+      AND p.trangThaiPhong = :trangThaiPhong
+      AND g.trangThai = :trangThaiGia
+      AND g.ngayBatDau <= :thoiGianNhanPhong
+      AND g.ngayKetThuc >= :thoiGianDemCuoi
+      AND EXISTS (
+          SELECT s1 FROM SoNguoi s1
+          WHERE s1.phong = p
+            AND s1.theLoaiNguoi = :loaiNguoiLon
+            AND s1.soLuong = :nguoiLon
+      )
+      AND (
+          :treEm = 0 OR EXISTS (
+              SELECT s2 FROM SoNguoi s2
+              WHERE s2.phong = p
+                AND s2.theLoaiNguoi = :loaiTreEm
+                AND s2.soLuong = :treEm
           )
-          AND (
-              :treEm = 0 OR EXISTS (
-                  SELECT s2 FROM SoNguoi s2
-                  WHERE s2.phong = p
-                    AND s2.theLoaiNguoi = :loaiTreEm
-                    AND s2.soLuong = :treEm
-              )
-          )
-    """)
+      )
+""")
     Page<Phong> timPhongCoGiaTrongKhoangNgay(
             @Param("maHomeStay") Long maHomeStay,
             @Param("trangThaiPhong") TrangThaiPhong trangThaiPhong,
@@ -158,6 +158,7 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
             @Param("loaiTreEm") TheLoaiNguoi loaiTreEm,
             Pageable pageable
     );
+
 
 
 

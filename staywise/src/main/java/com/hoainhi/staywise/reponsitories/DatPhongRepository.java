@@ -25,7 +25,7 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     SELECT DISTINCT dp.phong.id
     FROM DatPhong dp
     WHERE dp.phong.homeStay.id = :maHomeStay
-      AND dp.trangThaiDatPhong IN ('CHO_XAC_NHAN', 'DA_XAC_NHAN')
+      AND dp.trangThaiDatPhong IN ('DA_XAC_NHAN')
       AND dp.ngayNhanPhong < :checkOut
       AND dp.ngayTraPhong > :checkIn
 """)

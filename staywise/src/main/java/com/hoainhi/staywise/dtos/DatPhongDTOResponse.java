@@ -24,4 +24,8 @@ public class DatPhongDTOResponse {
     private String ghiChu;
     private TrangThaiDatPhong trangThaiDatPhong;
     private String message;
+
+    private String tenPhong;
+    private String tenHomeStay;
+
 }

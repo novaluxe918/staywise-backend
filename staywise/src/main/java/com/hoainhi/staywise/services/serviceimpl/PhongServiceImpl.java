@@ -1,6 +1,7 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
 import com.hoainhi.staywise.dtos.PhongDTO;
+import com.hoainhi.staywise.entities.GiaPhong;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
 import com.hoainhi.staywise.entities.Phong;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -174,6 +176,7 @@ public class PhongServiceImpl implements PhongService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<PhongDTO> locPhongTheoHomeStay(Long maHomeStay, int trang, int kichThuoc) {
         Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
         Page<Phong> pagePhong = phongRepository.findDistinctByHomeStay_IdAndTrangThaiPhongNot(
@@ -181,8 +184,24 @@ public class PhongServiceImpl implements PhongService {
                 maHomeStay,
                 TrangThaiPhong.DA_XOA
         );
-        return pagePhong.map(phongHelper::mapToPhongDTOCoBan);
+
+        return pagePhong.map(phong -> {
+            PhongDTO dto = phongHelper.mapToPhongDTOCoBan(phong);
+
+            if (phong.getGiaPhongs() != null && !phong.getGiaPhongs().isEmpty()) {
+                BigDecimal giaThamKhao = phong.getGiaPhongs().stream()
+                        .filter(g -> g.getTrangThai() == TrangThai.DANG_HOAT_DONG && g.getGiaPhong() != null)
+                        .map(GiaPhong::getGiaPhong)
+                        .min(BigDecimal::compareTo)
+                        .orElse(null);
+
+                dto.setGiaTrungBinhMoiDem(giaThamKhao);
+            }
+
+            return dto;
+        });
     }
+
 
     @Override
     @Transactional(readOnly = true)

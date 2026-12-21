@@ -147,6 +147,8 @@ public class DatPhongServiceImpl implements DatPhongService {
                         .maDatPhong(dp.getId())
                         .maNguoiDung(dp.getNguoiDung().getId())
                         .maPhong(dp.getPhong().getId())
+                        .tenPhong(dp.getPhong().getTenPhong())
+                        .tenHomeStay(dp.getPhong().getHomeStay().getTenHomeStay())
                         .ngayNhanPhong(dp.getNgayNhanPhong())
                         .ngayTraPhong(dp.getNgayTraPhong())
                         .ngayDat(dp.getNgayDat())
@@ -155,6 +157,7 @@ public class DatPhongServiceImpl implements DatPhongService {
                         .trangThaiDatPhong(dp.getTrangThaiDatPhong())
                         .build())
                 .toList();
+
     }
 
 
