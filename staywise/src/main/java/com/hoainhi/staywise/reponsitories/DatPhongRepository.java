@@ -25,7 +25,10 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     SELECT DISTINCT dp.phong.id
     FROM DatPhong dp
     WHERE dp.phong.homeStay.id = :maHomeStay
-      AND dp.trangThaiDatPhong IN ('DA_XAC_NHAN')
+      AND dp.trangThaiDatPhong IN (
+          com.hoainhi.staywise.enums.TrangThaiDatPhong.CHO_XAC_NHAN,
+          com.hoainhi.staywise.enums.TrangThaiDatPhong.DA_XAC_NHAN
+      )
       AND dp.ngayNhanPhong < :checkOut
       AND dp.ngayTraPhong > :checkIn
 """)
@@ -34,4 +37,5 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
             @Param("checkIn") LocalDateTime checkIn,
             @Param("checkOut") LocalDateTime checkOut
     );
+
 }

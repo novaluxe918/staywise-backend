@@ -135,14 +135,14 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
           SELECT s1 FROM SoNguoi s1
           WHERE s1.phong = p
             AND s1.theLoaiNguoi = :loaiNguoiLon
-            AND s1.soLuong = :nguoiLon
+            AND s1.soLuong >= :nguoiLon
       )
       AND (
           :treEm = 0 OR EXISTS (
               SELECT s2 FROM SoNguoi s2
               WHERE s2.phong = p
                 AND s2.theLoaiNguoi = :loaiTreEm
-                AND s2.soLuong = :treEm
+                AND s2.soLuong >= :treEm
           )
       )
 """)

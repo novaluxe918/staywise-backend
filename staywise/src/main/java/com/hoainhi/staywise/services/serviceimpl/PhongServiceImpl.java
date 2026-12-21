@@ -227,7 +227,7 @@ public class PhongServiceImpl implements PhongService {
         int soNguoiLon = (nguoiLon == null || nguoiLon < 1) ? 1 : nguoiLon;
         int soTreEm = (treEm == null || treEm < 0) ? 0 : treEm;
 
-        LocalDateTime thoiGianNhanPhong = checkIn.atStartOfDay();
+        LocalDateTime thoiGianNhanPhong = checkIn.atTime(23, 59, 59);
         LocalDateTime thoiGianDemCuoi = checkOut.minusDays(1).atStartOfDay();
         Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
 
