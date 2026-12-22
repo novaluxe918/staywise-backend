@@ -2,18 +2,19 @@ package com.hoainhi.staywise.services.serviceimpl;
 
 import com.hoainhi.staywise.dtos.DatPhongDTORequest;
 import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
-import com.hoainhi.staywise.entities.DatPhong;
-import com.hoainhi.staywise.entities.NguoiDung;
-import com.hoainhi.staywise.entities.Phong;
-import com.hoainhi.staywise.entities.SoNguoiDat;
+import com.hoainhi.staywise.entities.*;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
+import com.hoainhi.staywise.enums.TrangThaiThanhToan;
 import com.hoainhi.staywise.reponsitories.DatPhongRepository;
 import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
+import com.hoainhi.staywise.reponsitories.ThanhToanRepository;
 import com.hoainhi.staywise.services.DatPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,18 +30,34 @@ public class DatPhongServiceImpl implements DatPhongService {
     @Autowired
     private PhongRepository phongRepository;
 
+    @Autowired
+    private ThanhToanRepository thanhToanRepository;
+
     @Override
     @Transactional
     public DatPhongDTOResponse taoDatPhong(DatPhongDTORequest request) {
         NguoiDung nguoiDung = nguoiDungRepository.findById(request.getMaNguoiDung())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
 
-        Phong phong = phongRepository.findById(request.getMaPhong())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng"));
-
         if (!request.getNgayTraPhong().isAfter(request.getNgayNhanPhong())) {
             throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng");
         }
+
+        Phong phong = phongRepository.findByIdForUpdate(request.getMaPhong())
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng"));
+
+        boolean daBiDat = datPhongRepository.existsPhongDaBiGiuHoacDat(
+                request.getMaPhong(),
+                request.getNgayNhanPhong(),
+                request.getNgayTraPhong()
+        );
+        if (daBiDat) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Phòng này vừa có người giữ chỗ hoặc đặt trong khoảng ngày bạn chọn. Vui lòng chọn phòng khác!"
+            );
+        }
+
 
         DatPhong datPhong = new DatPhong();
         datPhong.setNguoiDung(nguoiDung);
@@ -53,6 +70,7 @@ public class DatPhongServiceImpl implements DatPhongService {
         datPhong.setGhiChu(request.getGhiChu());
         datPhong.setTheLoaiNguoi(request.getTheLoaiNguoi());
         datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.CHO_XAC_NHAN);
+        datPhong.setHanThanhToan(LocalDateTime.now().plusMinutes(5)); // <-- Giữ phòng 5 phút
 
         if (request.getSoNguoiDats() != null && !request.getSoNguoiDats().isEmpty()) {
             List<SoNguoiDat> danhSachSoNguoi = request.getSoNguoiDats().stream()
@@ -71,6 +89,12 @@ public class DatPhongServiceImpl implements DatPhongService {
 
         DatPhong saved = datPhongRepository.save(datPhong);
 
+        ThanhToan thanhToan = new ThanhToan();
+        thanhToan.setDatPhong(saved);
+        thanhToan.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_THANH_TOAN);
+        thanhToan.setSoTien(saved.getTongTien());
+        thanhToanRepository.save(thanhToan);
+
         return DatPhongDTOResponse.builder()
                 .maDatPhong(saved.getId())
                 .maNguoiDung(saved.getNguoiDung().getId())
@@ -81,7 +105,8 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .tongTien(saved.getTongTien())
                 .ghiChu(saved.getGhiChu())
                 .trangThaiDatPhong(saved.getTrangThaiDatPhong())
-                .message("Đặt phòng thành công! Vui lòng chờ chủ homestay xác nhận.")
+                .hanThanhToan(saved.getHanThanhToan())
+                .message("Đặt phòng thành công! Vui lòng thanh toán trong vòng 5 phút để giữ chỗ.")
                 .build();
     }
 
@@ -114,6 +139,18 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .build();
     }
 
+    private TrangThaiThanhToan layTrangThaiThanhToan(DatPhong dp) {
+        if (dp.getThanhToans() == null || dp.getThanhToans().isEmpty()) {
+            return null;
+        }
+        boolean daThanhToan = dp.getThanhToans().stream()
+                .anyMatch(tt -> tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN);
+        if (daThanhToan) {
+            return TrangThaiThanhToan.DA_THANH_TOAN;
+        }
+        return dp.getThanhToans().get(dp.getThanhToans().size() - 1).getTrangThaiThanhToan();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<DatPhongDTOResponse> layDanhSachTheoHomeStay(Long maHomeStay, TrangThaiDatPhong trangThai) {
@@ -131,6 +168,8 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .tongTien(dp.getTongTien())
                 .ghiChu(dp.getGhiChu())
                 .trangThaiDatPhong(dp.getTrangThaiDatPhong())
+                .hanThanhToan(dp.getHanThanhToan())
+                .trangThaiThanhToan(layTrangThaiThanhToan(dp))
                 .build()
         ).toList();
     }
@@ -148,6 +187,7 @@ public class DatPhongServiceImpl implements DatPhongService {
                         .maNguoiDung(dp.getNguoiDung().getId())
                         .maPhong(dp.getPhong().getId())
                         .tenPhong(dp.getPhong().getTenPhong())
+                        .tenNguoiDung(dp.getNguoiDung().getHoTen())
                         .tenHomeStay(dp.getPhong().getHomeStay().getTenHomeStay())
                         .ngayNhanPhong(dp.getNgayNhanPhong())
                         .ngayTraPhong(dp.getNgayTraPhong())
@@ -155,10 +195,10 @@ public class DatPhongServiceImpl implements DatPhongService {
                         .tongTien(dp.getTongTien())
                         .ghiChu(dp.getGhiChu())
                         .trangThaiDatPhong(dp.getTrangThaiDatPhong())
+                        .hanThanhToan(dp.getHanThanhToan())
+                        .trangThaiThanhToan(layTrangThaiThanhToan(dp))
                         .build())
                 .toList();
-
     }
-
 
 }

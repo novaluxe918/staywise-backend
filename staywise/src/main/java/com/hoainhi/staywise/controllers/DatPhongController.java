@@ -24,11 +24,14 @@ public class DatPhongController {
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Lỗi khi đặt phòng: " + e.getMessage());
         }
     }
+
 
     @PatchMapping("/xac-nhan/{maDatPhong}")
     public ResponseEntity<?> xacNhanDatPhong(@PathVariable Long maDatPhong) {

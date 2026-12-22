@@ -27,7 +27,6 @@ public class HomeStayAiTools {
 
     @Tool(description = "Lấy danh sách toàn bộ HomeStay đang hoạt động kèm địa chỉ, thể loại, mô tả và giá phòng thấp nhất. CHỈ gọi hàm này khi khách hàng có nhu cầu tìm kiếm, hỏi giá, địa điểm hoặc cần tư vấn đặt phòng. KHÔNG gọi khi khách chỉ chào hỏi xã giao.")
     public List<HomeStayAiDto> getAllActiveHomeStays() {
-        // Thay TrangThaiHomeStay.DA_DUYET bằng giá trị enum đúng trong project của bạn
         List<HomeStay> homeStays = homeStayRepository.findAllActiveWithRooms(TrangThaiHomeStay.DA_DUYET);
 
         return homeStays.stream()
@@ -36,7 +35,6 @@ public class HomeStayAiTools {
     }
 
     private HomeStayAiDto mapToAiDto(HomeStay hs) {
-        // Tính giá phòng thấp nhất của HomeStay (giả sử Phong có hàm getGiaPhong() hoặc getGia())
         Double minPrice = null;
         if (hs.getPhongs() != null && !hs.getPhongs().isEmpty()) {
             minPrice = hs.getPhongs().stream()
@@ -51,13 +49,11 @@ public class HomeStayAiTools {
 
         String fullAddress = String.format("%s, %s, %s", hs.getDiaChi(), hs.getPhuongXa(), hs.getTinhThanh());
 
-        // Cắt ngắn mô tả để tiết kiệm token
         String shortDesc = hs.getMoTa();
         if (shortDesc != null && shortDesc.length() > 150) {
             shortDesc = shortDesc.substring(0, 150) + "...";
         }
 
-        // Tạo link chuẩn theo route Frontend của bạn
         String detailUrl = frontendBaseUrl + "/homestay/" + hs.getId();
 
         return new HomeStayAiDto(

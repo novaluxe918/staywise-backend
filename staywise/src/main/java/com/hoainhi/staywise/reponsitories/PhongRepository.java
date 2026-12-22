@@ -3,15 +3,18 @@ package com.hoainhi.staywise.reponsitories;
 import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.enums.*;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PhongRepository extends JpaRepository<Phong, Long> {
@@ -159,6 +162,9 @@ public interface PhongRepository extends JpaRepository<Phong, Long> {
             Pageable pageable
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Phong p WHERE p.id = :maPhong")
+    Optional<Phong> findByIdForUpdate(@Param("maPhong") Long maPhong);
 
 
 

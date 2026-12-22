@@ -2,6 +2,7 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.DatPhong;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
+import com.hoainhi.staywise.enums.TrangThaiThanhToan;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +14,7 @@ import java.util.List;
 @Repository
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     List<DatPhong> findByNguoiDung_IdOrderByNgayDatDesc(Long maNguoiDung);
+
     List<DatPhong> findByNguoiDung_IdAndTrangThaiDatPhongOrderByNgayDatDesc(
             Long maNguoiDung, TrangThaiDatPhong trangThai);
 
@@ -22,20 +24,64 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     List<DatPhong> findByPhong_HomeStay_IdOrderByNgayDatDesc(Long maHomeStay);
 
     @Query("""
-    SELECT DISTINCT dp.phong.id
-    FROM DatPhong dp
-    WHERE dp.phong.homeStay.id = :maHomeStay
-      AND dp.trangThaiDatPhong IN (
-          com.hoainhi.staywise.enums.TrangThaiDatPhong.CHO_XAC_NHAN,
-          com.hoainhi.staywise.enums.TrangThaiDatPhong.DA_XAC_NHAN
-      )
-      AND dp.ngayNhanPhong < :checkOut
-      AND dp.ngayTraPhong > :checkIn
-""")
+        SELECT DISTINCT dp.phong.id
+        FROM DatPhong dp
+        LEFT JOIN dp.thanhToans tt
+        WHERE dp.phong.homeStay.id = :maHomeStay
+          AND (
+              dp.trangThaiDatPhong = com.hoainhi.staywise.enums.TrangThaiDatPhong.DA_XAC_NHAN
+              OR (
+                  dp.trangThaiDatPhong = com.hoainhi.staywise.enums.TrangThaiDatPhong.CHO_XAC_NHAN
+                  AND (
+                      tt.trangThaiThanhToan = com.hoainhi.staywise.enums.TrangThaiThanhToan.DA_THANH_TOAN
+                      OR dp.hanThanhToan > CURRENT_TIMESTAMP
+                  )
+              )
+          )
+          AND dp.ngayNhanPhong < :checkOut
+          AND dp.ngayTraPhong > :checkIn
+    """)
     List<Long> findMaPhongDaDatTrongKhoangNgay(
             @Param("maHomeStay") Long maHomeStay,
             @Param("checkIn") LocalDateTime checkIn,
             @Param("checkOut") LocalDateTime checkOut
     );
 
+    @Query("""
+        SELECT COUNT(DISTINCT dp.id) > 0
+        FROM DatPhong dp
+        LEFT JOIN dp.thanhToans tt
+        WHERE dp.phong.id = :maPhong
+          AND (
+              dp.trangThaiDatPhong = com.hoainhi.staywise.enums.TrangThaiDatPhong.DA_XAC_NHAN
+              OR (
+                  dp.trangThaiDatPhong = com.hoainhi.staywise.enums.TrangThaiDatPhong.CHO_XAC_NHAN
+                  AND (
+                      tt.trangThaiThanhToan = com.hoainhi.staywise.enums.TrangThaiThanhToan.DA_THANH_TOAN
+                      OR dp.hanThanhToan > CURRENT_TIMESTAMP
+                  )
+              )
+          )
+          AND dp.ngayNhanPhong < :checkOut
+          AND dp.ngayTraPhong > :checkIn
+    """)
+    boolean existsPhongDaBiGiuHoacDat(
+            @Param("maPhong") Long maPhong,
+            @Param("checkIn") LocalDateTime checkIn,
+            @Param("checkOut") LocalDateTime checkOut
+    );
+
+    @Query("""
+        SELECT DISTINCT dp
+        FROM DatPhong dp
+        JOIN dp.thanhToans tt
+        WHERE dp.trangThaiDatPhong = :ttDatPhong
+          AND tt.trangThaiThanhToan = :ttThanhToan
+          AND dp.hanThanhToan < :now
+    """)
+    List<DatPhong> findDonQuaHanThanhToan(
+            @Param("ttDatPhong") TrangThaiDatPhong ttDatPhong,
+            @Param("ttThanhToan") TrangThaiThanhToan ttThanhToan,
+            @Param("now") LocalDateTime now
+    );
 }
