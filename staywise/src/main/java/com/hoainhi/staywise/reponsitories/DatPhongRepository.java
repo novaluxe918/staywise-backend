@@ -3,6 +3,8 @@ package com.hoainhi.staywise.reponsitories;
 import com.hoainhi.staywise.entities.DatPhong;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiThanhToan;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,25 @@ import java.util.List;
 
 @Repository
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
+    @Query("""
+    SELECT dp FROM DatPhong dp
+    WHERE (:maHomeStay IS NULL OR dp.phong.homeStay.id = :maHomeStay)
+      AND (:trangThai IS NULL OR dp.trangThaiDatPhong = :trangThai)
+      AND (
+          :tuKhoa IS NULL OR :tuKhoa = ''
+          OR LOWER(dp.phong.tenPhong) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+          OR LOWER(dp.nguoiDung.hoTen) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+          OR CAST(dp.id AS string) LIKE CONCAT('%', :tuKhoa, '%')
+      )
+    ORDER BY dp.ngayDat DESC
+""")
+    Page<DatPhong> showAllPhanTrang(
+            @Param("maHomeStay") Long maHomeStay,
+            @Param("trangThai") TrangThaiDatPhong trangThai,
+            @Param("tuKhoa") String tuKhoa,
+            Pageable pageable
+    );
+
     List<DatPhong> findByNguoiDung_IdOrderByNgayDatDesc(Long maNguoiDung);
 
     List<DatPhong> findByNguoiDung_IdAndTrangThaiDatPhongOrderByNgayDatDesc(

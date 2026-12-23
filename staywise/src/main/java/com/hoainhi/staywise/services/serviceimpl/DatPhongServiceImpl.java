@@ -11,6 +11,10 @@ import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.reponsitories.ThanhToanRepository;
 import com.hoainhi.staywise.services.DatPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +36,44 @@ public class DatPhongServiceImpl implements DatPhongService {
 
     @Autowired
     private ThanhToanRepository thanhToanRepository;
+
+
+    private DatPhongDTOResponse mapToResponse(DatPhong dp) {
+        return DatPhongDTOResponse.builder()
+                .maDatPhong(dp.getId())
+                .maNguoiDung(dp.getNguoiDung().getId())
+                .tenNguoiDung(dp.getNguoiDung().getHoTen())
+                .maPhong(dp.getPhong().getId())
+                .tenPhong(dp.getPhong().getTenPhong())
+                .tenHomeStay(dp.getPhong().getHomeStay().getTenHomeStay())
+                .ngayNhanPhong(dp.getNgayNhanPhong())
+                .ngayTraPhong(dp.getNgayTraPhong())
+                .ngayDat(dp.getNgayDat())
+                .tongTien(dp.getTongTien())
+                .ghiChu(dp.getGhiChu())
+                .trangThaiDatPhong(dp.getTrangThaiDatPhong())
+                .hanThanhToan(dp.getHanThanhToan())
+                .trangThaiThanhToan(layTrangThaiThanhToan(dp))
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<DatPhongDTOResponse> showAll(
+            Long maHomeStay,
+            TrangThaiDatPhong trangThai,
+            String tuKhoa,
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("ngayDat").descending());
+        String keyword = (tuKhoa == null || tuKhoa.trim().isEmpty()) ? null : tuKhoa.trim();
+
+        return datPhongRepository
+                .showAllPhanTrang(maHomeStay, trangThai, keyword, pageable)
+                .map(this::mapToResponse);
+    }
+ 
 
     @Override
     @Transactional
@@ -200,5 +242,7 @@ public class DatPhongServiceImpl implements DatPhongService {
                         .build())
                 .toList();
     }
+
+
 
 }

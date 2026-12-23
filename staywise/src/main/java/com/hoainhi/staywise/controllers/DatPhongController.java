@@ -5,6 +5,7 @@ import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.services.serviceimpl.DatPhongServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,20 @@ import java.util.List;
 public class DatPhongController {
     @Autowired
     private DatPhongServiceImpl datPhongService;
+
+    @GetMapping("/show-all")
+    public ResponseEntity<Page<DatPhongDTOResponse>> showAll(
+            @RequestParam(required = false) Long maHomeStay,
+            @RequestParam(required = false) TrangThaiDatPhong trangThai,
+            @RequestParam(required = false) String tuKhoa,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(
+                datPhongService.showAll(maHomeStay, trangThai, tuKhoa, page, size)
+        );
+    }
+
 
     @PostMapping("/save")
     public ResponseEntity<?> taoDatPhong(@RequestBody DatPhongDTORequest request) {
@@ -61,5 +76,6 @@ public class DatPhongController {
     ) {
         return ResponseEntity.ok(datPhongService.layLichSuDatPhong(maNguoiDung, trangThai));
     }
+
 
 }
