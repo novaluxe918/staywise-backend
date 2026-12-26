@@ -239,6 +239,8 @@ public class KhuyenMaiPhongHelper {
         dto.setId(phong.getHomeStay().getId());
         dto.setTenHomeStay(phong.getHomeStay().getTenHomeStay());
         dto.setDiaChi(phong.getHomeStay().getDiaChi());
+        dto.setPhuongXa(phong.getHomeStay().getPhuongXa());
+        dto.setTinhThanh(phong.getHomeStay().getTinhThanh());
         dto.setMaPhong(phong.getId());
         dto.setTenPhong(phong.getTenPhong());
         dto.setGiaGocUuDai(giaGoc);

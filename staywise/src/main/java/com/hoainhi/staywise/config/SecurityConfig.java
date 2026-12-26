@@ -82,47 +82,46 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/homestay/**", "/phong/timKiem").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/phong/**").permitAll()
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/khuyen-mai/homestay-uu-dai/**").permitAll()
-                        .requestMatchers("/dat-phong/**").authenticated()
-                        .requestMatchers(
-                                "/api/ai/chat",
-                                "/api/ai/tu-van"
-                        ).permitAll()
-
+                        .requestMatchers("/auth/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/homestay/timKiem").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/dichVu/save").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/dichVu/xoa/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/homestay/timKiem").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/tienich/save").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/tienich/xoa/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/homestay/save").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.GET, "/phong/timKiem").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.POST, "/phong/save").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.DELETE, "/phong/xoa/**").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.GET, "/dat-phong/show-all").hasRole("OWNER")
+                        .requestMatchers("/gia-phong/**").hasRole("OWNER")
                         .requestMatchers(
                                 "/danh-gia/chu-home-stay/**",
                                 "/danh-gia/*/phan-hoi"
                         ).hasRole("OWNER")
 
-                        .requestMatchers(
-                                HttpMethod.GET,
+
+                        .requestMatchers("/dat-phong/**").authenticated()
+
+
+                        .requestMatchers(HttpMethod.GET,
+                                "/homestay/**",
+                                "/phong/**",
+                                "/khuyen-mai/homestay-uu-dai/**",
                                 "/danh-gia/**"
                         ).permitAll()
-                        .requestMatchers("/hanh-chinh/**").permitAll()
 
                         .requestMatchers(
-                                "/oauth2/**",
-                                "/login/oauth2/**"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/homestay/**"
-                        ).permitAll()
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/phong/timKiemTheoNgay"
-                        ).permitAll()
-
-                        .requestMatchers(
+                                "/api/ai/chat",
+                                "/api/ai/tu-van",
+                                "/hanh-chinh/**",
                                 "/tienich/timKiem",
                                 "/dichVu/timKiem"
                         ).permitAll()
+
                         .anyRequest().authenticated()
                 )
+
 
                 .oauth2Login(oauth2 -> oauth2
                         .authorizationEndpoint(endpoint ->

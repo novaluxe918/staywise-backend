@@ -23,7 +23,8 @@ public class HomeStayUuDaiDTO {
 
     private BigDecimal giaGocUuDai;
 
-
+    private String tinhThanh;
+    private String phuongXa;
     private BigDecimal giaSauGiamUuDai;
 
     private BigDecimal phanTramTietKiem;

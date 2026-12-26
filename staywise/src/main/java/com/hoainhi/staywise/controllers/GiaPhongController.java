@@ -67,10 +67,9 @@ public class GiaPhongController {
     @PostMapping("/ket-qua-ai")
     public ResponseEntity<?> getDuLieuAI(@ModelAttribute GiaPhongDTO giaPhongDTO) {
         try {
-            // 1. Hứng chuỗi JSON trả về từ service
+
             String ketQuaJson = giaPhongService.getDuLieuAI(giaPhongDTO);
 
-            // 2. Chuyển chuỗi String thành đối tượng JSON (JsonNode) để trả về đúng định dạng object
             ObjectMapper objectMapper = new ObjectMapper();
             JsonNode jsonNode = objectMapper.readTree(ketQuaJson);
 

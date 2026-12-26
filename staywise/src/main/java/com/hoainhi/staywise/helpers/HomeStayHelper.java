@@ -70,7 +70,14 @@ public class HomeStayHelper {
 
     private HomeStayDTO chuyenHomeStaySangDTO(HomeStay homeStay, ThongTinGiaHomeStay thongTinGia) {
         HomeStayDTO dto = new HomeStayDTO();
-        BeanUtils.copyProperties(homeStay, dto);
+        dto.setId(homeStay.getId());
+        dto.setTenHomeStay(homeStay.getTenHomeStay());
+        dto.setMoTa(homeStay.getMoTa());
+        dto.setEmail(homeStay.getEmail());
+        dto.setSoDienThoai(homeStay.getSoDienThoai());
+        dto.setDiaChi(homeStay.getDiaChi());
+        dto.setTinhThanh(homeStay.getTinhThanh());
+        dto.setPhuongXa(homeStay.getPhuongXa());
 
         if (homeStay.getTheLoaiHomeStay() != null) {
             dto.setTenTheLoaiHomeStay(homeStay.getTheLoaiHomeStay().getLabel());
@@ -110,6 +117,7 @@ public class HomeStayHelper {
 
         return dto;
     }
+
 
     private Map<Long, ThongTinGiaHomeStay> layMapThongTinGiaHomeStay(List<HomeStay> danhSachHomeStay) {
         if (danhSachHomeStay == null || danhSachHomeStay.isEmpty()) {

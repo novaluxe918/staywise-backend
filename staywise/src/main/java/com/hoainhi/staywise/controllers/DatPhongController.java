@@ -31,7 +31,6 @@ public class DatPhongController {
         );
     }
 
-
     @PostMapping("/save")
     public ResponseEntity<?> taoDatPhong(@RequestBody DatPhongDTORequest request) {
         try {

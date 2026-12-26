@@ -73,4 +73,7 @@ public class NguoiDung {
             fetch = FetchType.LAZY
     )
     private List<KhuyenMaiPhong> khuyenMaiDaKiemDuyet;
+
+    @OneToMany(mappedBy = "nguoiDung", fetch = FetchType.LAZY)
+    private List<ThongBao> thongBaos;
 }
