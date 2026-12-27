@@ -78,6 +78,7 @@ public class HomeStayHelper {
         dto.setDiaChi(homeStay.getDiaChi());
         dto.setTinhThanh(homeStay.getTinhThanh());
         dto.setPhuongXa(homeStay.getPhuongXa());
+        dto.setTrangThaiHomeStay(homeStay.getTrangThaiHomeStay());
 
         if (homeStay.getTheLoaiHomeStay() != null) {
             dto.setTenTheLoaiHomeStay(homeStay.getTheLoaiHomeStay().getLabel());

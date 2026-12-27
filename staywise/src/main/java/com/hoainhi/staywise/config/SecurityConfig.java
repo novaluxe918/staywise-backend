@@ -87,6 +87,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/dichVu/save").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/dichVu/xoa/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/homestay/timKiem").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers("/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/tienich/save").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/tienich/xoa/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/homestay/save").hasRole("OWNER")
@@ -113,11 +114,14 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/ai/chat",
+                                "/homestay/diem-den-noi-bat",
                                 "/api/ai/tu-van",
                                 "/hanh-chinh/**",
                                 "/tienich/timKiem",
                                 "/dichVu/timKiem"
                         ).permitAll()
+
+                        .requestMatchers("/thong-bao/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

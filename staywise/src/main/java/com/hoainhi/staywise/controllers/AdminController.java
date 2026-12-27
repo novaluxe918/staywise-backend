@@ -31,6 +31,8 @@ public class AdminController {
     @Autowired
     private KhuyenMaiPhongServiceImpl khuyenMaiPhongService;
 
+
+
     @PutMapping("/duyet/{id}")
     public ResponseEntity<?> duyetHomeStay(@PathVariable Long id){
         try{

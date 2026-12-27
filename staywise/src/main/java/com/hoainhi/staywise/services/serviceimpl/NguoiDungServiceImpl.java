@@ -12,7 +12,9 @@ import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.dtos.HoSoChuHomeStayResponseDTO;
 import com.hoainhi.staywise.dtos.NguoiDungResponseDTO;
 import com.hoainhi.staywise.services.NguoiDungService;
+import com.hoainhi.staywise.services.ThongBaoService;
 import com.hoainhi.staywise.services.cloudinary.CloudinaryService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -27,6 +29,7 @@ import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 
 @Service
+@RequiredArgsConstructor
 public class NguoiDungServiceImpl implements NguoiDungService {
     @Autowired
     private NguoiDungRepository nguoiDungRepository;
@@ -39,6 +42,9 @@ public class NguoiDungServiceImpl implements NguoiDungService {
 
     @Autowired
     private HomeStayRepository homeStayRepository;
+
+    @Autowired
+    private ThongBaoServiceImpl thongBaoService;
 
 
     @Override
@@ -279,12 +285,16 @@ public class NguoiDungServiceImpl implements NguoiDungService {
         }
 
         if (dto.getTrangThaiXacMinh() == TrangThaiXacMinh.TU_CHOI) {
+
             if (dto.getLyDoTuChoiXacMinh() == null
                     || dto.getLyDoTuChoiXacMinh().isBlank()) {
                 throw new RuntimeException("Vui lòng nhập lý do từ chối");
             }
 
-            hoSo.setLyDoTuChoiXacMinh(dto.getLyDoTuChoiXacMinh().trim());
+            hoSo.setLyDoTuChoiXacMinh(
+                    dto.getLyDoTuChoiXacMinh().trim()
+            );
+
         } else {
             hoSo.setLyDoTuChoiXacMinh(null);
         }
@@ -293,6 +303,24 @@ public class NguoiDungServiceImpl implements NguoiDungService {
         hoSo.setNgayXacMinh(LocalDateTime.now());
 
         hoSoChuHomeStayRepository.save(hoSo);
+
+        if (dto.getTrangThaiXacMinh() == TrangThaiXacMinh.TU_CHOI) {
+
+            thongBaoService.taoThongBao(
+                    hoSo.getNguoiDung(),
+                    "Hồ sơ xác minh của bạn đã bị từ chối. Lý do: "
+                            + hoSo.getLyDoTuChoiXacMinh(),
+                    "/tai-khoan"
+            );
+
+        } else if (dto.getTrangThaiXacMinh() == TrangThaiXacMinh.DA_XAC_MINH) {
+
+            thongBaoService.taoThongBao(
+                    hoSo.getNguoiDung(),
+                    "Hồ sơ chủ HomeStay của bạn đã được xác minh thành công.",
+                    "/tai-khoan"
+            );
+        }
     }
 
     @Override

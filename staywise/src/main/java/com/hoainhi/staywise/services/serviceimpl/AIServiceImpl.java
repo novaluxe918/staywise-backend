@@ -1,6 +1,6 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
-import com.hoainhi.staywise.dtos.YeuCauTimKiemAI;
+
 import com.hoainhi.staywise.services.AIService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;

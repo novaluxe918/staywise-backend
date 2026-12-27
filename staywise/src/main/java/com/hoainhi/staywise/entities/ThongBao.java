@@ -1,15 +1,11 @@
 package com.hoainhi.staywise.entities;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDateTime;
 
-@Getter
-@Setter
+@Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
@@ -25,7 +21,7 @@ public class ThongBao {
     @JoinColumn(name = "maNguoiDung", nullable = false)
     private NguoiDung nguoiDung;
 
-    @Column(name = "noiDung", columnDefinition = "NVARCHAR(MAX)", nullable = false)
+    @Column(name = "noiDung", columnDefinition = "TEXT", nullable = false)
     private String noiDung;
 
     @Column(name = "duongDan")

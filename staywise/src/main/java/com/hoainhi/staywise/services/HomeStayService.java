@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.services;
 
+import com.hoainhi.staywise.dtos.DiemDenNoiBatResponse;
 import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
 import com.hoainhi.staywise.entities.HomeStay;
@@ -35,6 +36,9 @@ public interface HomeStayService {
     );
     Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
             int trang,
-            int kichThuoc
+            int kichThuoc,
+            String tinhThanh,
+            TheLoaiHomeStay loaiHinh
     );
+    List<DiemDenNoiBatResponse> getDiemDenNoiBat(int limit);
 }

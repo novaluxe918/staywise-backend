@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.controllers;
 
+import com.hoainhi.staywise.dtos.DiemDenNoiBatResponse;
 import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
 import com.hoainhi.staywise.dtos.TheLoaiHomeStayResponse;
@@ -182,21 +183,30 @@ public class HomeStayController {
     @GetMapping("/kham-pha")
     public ResponseEntity<?> layDanhSachHomeStayKhamPha(
             @RequestParam(defaultValue = "0") int trang,
-            @RequestParam(defaultValue = "8") int kichThuoc
+            @RequestParam(defaultValue = "8") int kichThuoc,
+            @RequestParam(required = false) String tinhThanh,
+            @RequestParam(required = false) TheLoaiHomeStay loaiHinh
     ) {
-
         if (trang < 0 || kichThuoc < 1 || kichThuoc > 50) {
             return ResponseEntity.badRequest()
                     .body("Thông tin phân trang không hợp lệ!");
         }
 
-
-        Page<HomeStayDTO> ketQua =
-                homeStayService.layDanhSachHomeStayKhamPha(
-                        trang,
-                        kichThuoc
-                );
+        Page<HomeStayDTO> ketQua = homeStayService.layDanhSachHomeStayKhamPha(
+                trang,
+                kichThuoc,
+                tinhThanh,
+                loaiHinh
+        );
 
         return ResponseEntity.ok(ketQua);
     }
+
+    @GetMapping("/diem-den-noi-bat")
+    public ResponseEntity<List<DiemDenNoiBatResponse>> getDiemDenNoiBat(
+            @RequestParam(defaultValue = "4") int limit
+    ) {
+        return ResponseEntity.ok(homeStayService.getDiemDenNoiBat(limit));
+    }
+
 }

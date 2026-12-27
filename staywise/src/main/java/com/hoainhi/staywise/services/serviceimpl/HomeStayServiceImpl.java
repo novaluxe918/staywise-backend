@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
+import com.hoainhi.staywise.dtos.DiemDenNoiBatResponse;
 import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
 import com.hoainhi.staywise.entities.HomeStay;
@@ -31,6 +32,9 @@ public class HomeStayServiceImpl implements HomeStayService {
 
     @Autowired
     private HinhAnhHomeStaySeviceImpl hinhAnhHomeStaySevice;
+
+    @Autowired
+    private ThongBaoServiceImpl thongBaoService;
 
     @Autowired
     private HomeStayHelper homeStayHelper;
@@ -109,15 +113,33 @@ public class HomeStayServiceImpl implements HomeStayService {
 
         return homeStayHelper.mapPageHomeStayToDTO(homeStays);
     }
+
     @Override
     @Transactional(readOnly = true)
-    public Page<HomeStayDTO> layDanhSachHomeStayKhamPha(int trang, int kichThuoc) {
+    public Page<HomeStayDTO> layDanhSachHomeStayKhamPha(
+            int trang,
+            int kichThuoc,
+            String tinhThanh,
+            TheLoaiHomeStay loaiHinh
+    ) {
         Pageable pageable = PageRequest.of(trang, kichThuoc, Sort.by("id").descending());
-        Page<HomeStay> homeStays = homeStayRepository.findByTrangThaiHomeStay(
-                TrangThaiHomeStay.DA_DUYET, pageable
+        Page<HomeStay> homeStays = homeStayRepository.findKhamPha(
+                TrangThaiHomeStay.DA_DUYET,
+                tinhThanh,
+                loaiHinh,
+                pageable
         );
         return homeStayHelper.mapPageHomeStayToDTO(homeStays);
     }
+
+
+    public List<DiemDenNoiBatResponse> getDiemDenNoiBat(int limit) {
+        return homeStayRepository.findDiemDenNoiBat(
+                TrangThaiHomeStay.DA_DUYET,
+                PageRequest.of(0, limit)
+        );
+    }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -149,44 +171,91 @@ public class HomeStayServiceImpl implements HomeStayService {
     @Override
     @Transactional
     public HomeStay duyetHomeStay(Long id) {
+
         HomeStay homeStay = getById(id);
+
         if (homeStay.getTrangThaiHomeStay() != TrangThaiHomeStay.CHO_DUYET) {
             throw new RuntimeException("HomeStay không ở trạng thái chờ duyệt!");
         }
+
         homeStay.setNgayPheDuyet(LocalDate.now());
         homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.DA_DUYET);
-        return homeStayRepository.save(homeStay);
+
+        HomeStay saved = homeStayRepository.save(homeStay);
+
+        thongBaoService.taoThongBao(
+                homeStay.getNguoiDung(),
+                "HomeStay " + homeStay.getTenHomeStay()
+                        + " của bạn đã được Admin phê duyệt.",
+                "/ho-so"
+        );
+
+        return saved;
     }
 
     @Override
     @Transactional
     public HomeStay tuChoiHomeStay(Long id, String lyDoTuChoi) {
+
         HomeStay homeStay = getById(id);
+
         if (homeStay.getTrangThaiHomeStay() != TrangThaiHomeStay.CHO_DUYET) {
             throw new RuntimeException("Chỉ được từ chối HomeStay đang chờ duyệt!");
         }
+
         if (lyDoTuChoi == null || lyDoTuChoi.trim().isEmpty()) {
             throw new RuntimeException("Lý do từ chối không được để trống!");
         }
+
         homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.TU_CHOI);
         homeStay.setLyDoTuChoi(lyDoTuChoi.trim());
-        return homeStayRepository.save(homeStay);
+
+        HomeStay saved = homeStayRepository.save(homeStay);
+
+        thongBaoService.taoThongBao(
+                homeStay.getNguoiDung(),
+                "HomeStay " + homeStay.getTenHomeStay()
+                        + " đã bị từ chối. Lý do: " + lyDoTuChoi.trim(),
+                "/ho-so"
+        );
+
+        return saved;
     }
 
     @Override
     @Transactional
     public void xoa(Long id) {
+
         HomeStay homeStay = getById(id);
+
         homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.DA_XOA);
+
         homeStayRepository.save(homeStay);
+
+        thongBaoService.taoThongBao(
+                homeStay.getNguoiDung(),
+                "HomeStay " + homeStay.getTenHomeStay()
+                        + " đã bị Admin xóa khỏi hệ thống.",
+                "/ho-so"
+        );
     }
 
     @Override
     @Transactional
     public void ngungKinhDoanh(Long id) {
+
         HomeStay homeStay = getById(id);
+
         homeStay.setTrangThaiHomeStay(TrangThaiHomeStay.TAM_NGUNG);
+
         homeStayRepository.save(homeStay);
+
+        thongBaoService.taoThongBao(
+                homeStay.getNguoiDung(),
+                "HomeStay " + homeStay.getTenHomeStay()
+                        + " đã bị Admin tạm ngưng kinh doanh.",
+                "/ho-so"
+        );
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.reponsitories;
 
+import com.hoainhi.staywise.dtos.DiemDenNoiBatResponse;
 import com.hoainhi.staywise.dtos.HomeStayOptionDTO;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.enums.TheLoaiHomeStay;
@@ -95,10 +96,40 @@ public interface HomeStayRepository extends JpaRepository<HomeStay, Long> {
             Pageable pageable
     );
 
+    @Query("""
+    SELECT h FROM HomeStay h
+    WHERE h.trangThaiHomeStay = :trangThai
+      AND (:tinhThanh IS NULL OR :tinhThanh = '' OR h.tinhThanh = :tinhThanh)
+      AND (:loaiHinh IS NULL OR h.theLoaiHomeStay = :loaiHinh)
+""")
+    Page<HomeStay> findKhamPha(
+            @Param("trangThai") TrangThaiHomeStay trangThai,
+            @Param("tinhThanh") String tinhThanh,
+            @Param("loaiHinh") TheLoaiHomeStay loaiHinh,
+            Pageable pageable
+    );
 
 
 
     @Query("SELECT DISTINCT h FROM HomeStay h LEFT JOIN FETCH h.phongs WHERE h.trangThaiHomeStay = :trangThai")
     List<HomeStay> findAllActiveWithRooms(@Param("trangThai") TrangThaiHomeStay trangThai);
+
+    @Query("""
+    SELECT new com.hoainhi.staywise.dtos.DiemDenNoiBatResponse(
+        h.tinhThanh,
+        COUNT(DISTINCT h.id),
+        MIN(CASE WHEN img.laAnhDaiDien = true THEN img.duongDan ELSE img.duongDan END)
+    )
+    FROM HomeStay h
+    LEFT JOIN h.homeStays img
+    WHERE h.trangThaiHomeStay = :trangThai
+    GROUP BY h.tinhThanh
+    ORDER BY COUNT(DISTINCT h.id) DESC
+""")
+    List<DiemDenNoiBatResponse> findDiemDenNoiBat(
+            @Param("trangThai") TrangThaiHomeStay trangThai,
+            Pageable pageable
+    );
+
 
 }

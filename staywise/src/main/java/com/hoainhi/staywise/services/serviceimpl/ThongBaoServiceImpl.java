@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
+import com.hoainhi.staywise.dtos.ThongBaoDTO;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.ThongBao;
 import com.hoainhi.staywise.reponsitories.ThongBaoRepository;
@@ -38,9 +39,19 @@ public class ThongBaoServiceImpl implements ThongBaoService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ThongBao> layDanhSachThongBao(Long nguoiDungId) {
+    public List<ThongBaoDTO> layDanhSachThongBao(Long nguoiDungId) {
+
         return thongBaoRepository
-                .findByNguoiDung_IdOrderByNgayTaoDesc(nguoiDungId);
+                .findByNguoiDung_IdOrderByNgayTaoDesc(nguoiDungId)
+                .stream()
+                .map(thongBao -> new ThongBaoDTO(
+                        thongBao.getId(),
+                        thongBao.getNoiDung(),
+                        thongBao.getDuongDan(),
+                        thongBao.getDaDoc(),
+                        thongBao.getNgayTao()
+                ))
+                .toList();
     }
 
     @Override

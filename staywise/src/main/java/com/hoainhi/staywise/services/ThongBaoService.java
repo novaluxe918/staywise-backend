@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.services;
 
+import com.hoainhi.staywise.dtos.ThongBaoDTO;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.ThongBao;
 
@@ -12,7 +13,7 @@ public interface ThongBaoService {
             String duongDan
     );
 
-    List<ThongBao> layDanhSachThongBao(Long nguoiDungId);
+    List<ThongBaoDTO> layDanhSachThongBao(Long nguoiDungId);
 
     long demThongBaoChuaDoc(Long nguoiDungId);
 
