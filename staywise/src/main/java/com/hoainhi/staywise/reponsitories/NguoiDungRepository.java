@@ -21,8 +21,10 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
     Optional<NguoiDung> findByEmail(String email);
     Optional<NguoiDung> findByIdAndVaiTro(Long id, VaiTro vaiTro);
     Page<NguoiDung> findByVaiTro(VaiTro vaiTro, Pageable pageable);
-
-    // Tìm kiếm họ tên + phân trang + không phân biệt chữ hoa/thường
+    Page<NguoiDung> findByVaiTroIn(
+            List<VaiTro> vaiTros,
+            Pageable pageable
+    );
     Page<NguoiDung> findByVaiTroAndHoTenContainingIgnoreCase(
             VaiTro vaiTro,
             String hoTen,
@@ -48,6 +50,14 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
             @Param("trangThai") TrangThaiUser trangThai,
             Pageable pageable
     );
+
+    long countByVaiTro(VaiTro vaiTro);
+
+    @Query("SELECT MONTH(u.ngayTao), u.vaiTro, COUNT(u) " +
+            "FROM NguoiDung u " +
+            "WHERE u.ngayTao IS NOT NULL AND YEAR(u.ngayTao) = :nam " +
+            "GROUP BY MONTH(u.ngayTao), u.vaiTro")
+    List<Object[]> thongKeNguoiDungTheoThang(@Param("nam") int nam);
 
 
 

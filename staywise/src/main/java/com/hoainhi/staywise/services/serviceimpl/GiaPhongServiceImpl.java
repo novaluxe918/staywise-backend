@@ -179,7 +179,6 @@ public class GiaPhongServiceImpl implements GiaPhongService {
         Phong phong = phongRepository.findById(giaPhongDTO.getMaPhong())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + giaPhongDTO.getMaPhong()));
 
-        // 1. Trích xuất thông tin chi tiết giường (nếu có)
         String thongTinGiuong = (phong.getChiTietGiuongs() != null && !phong.getChiTietGiuongs().isEmpty())
                 ? phong.getChiTietGiuongs().stream()
                 .map(g -> g.getSoLuong() + " " + g.getLoaiGiuong())

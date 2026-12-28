@@ -281,6 +281,27 @@ public class HomeStayServiceImpl implements HomeStayService {
             hinhAnhHomeStaySevice.themAnh(files, homeStay.getId());
         }
 
+        if (isCreate) {
+
+            Page<NguoiDung> danhSachAdmin =
+                    nguoiDungRepository.findByVaiTroIn(
+                            List.of(VaiTro.ADMIN, VaiTro.SUPER_ADMIN),
+                            PageRequest.of(0, 100)
+                    );
+
+            for (NguoiDung admin : danhSachAdmin.getContent()) {
+
+                thongBaoService.taoThongBao(
+                        admin,
+                        "Chủ HomeStay " + chuHomeStay.getHoTen()
+                                + " vừa đăng ký HomeStay "
+                                + homeStay.getTenHomeStay()
+                                + ". Vui lòng kiểm tra và phê duyệt.",
+                        "/admin/homestays"
+                );
+            }
+        }
+
         return isCreate
                 ? "Đăng ký HomeStay thành công, đang chờ Admin phê duyệt!"
                 : "Cập nhật thông tin HomeStay thành công!";

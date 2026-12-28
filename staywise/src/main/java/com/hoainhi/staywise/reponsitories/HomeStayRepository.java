@@ -108,6 +108,15 @@ public interface HomeStayRepository extends JpaRepository<HomeStay, Long> {
             @Param("loaiHinh") TheLoaiHomeStay loaiHinh,
             Pageable pageable
     );
+    long countByTrangThaiHomeStay(TrangThaiHomeStay trangThaiHomeStay);
+
+    List<HomeStay> findTop10ByTrangThaiHomeStayOrderByNgayDangKyDesc(TrangThaiHomeStay trangThaiHomeStay);
+
+    @Query("SELECT h.tinhThanh, COUNT(h) " +
+            "FROM HomeStay h " +
+            "GROUP BY h.tinhThanh " +
+            "ORDER BY COUNT(h) DESC")
+    List<Object[]> thongKeHomestayTheoKhuVuc();
 
 
 

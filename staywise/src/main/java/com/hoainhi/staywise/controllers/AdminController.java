@@ -1,12 +1,14 @@
 package com.hoainhi.staywise.controllers;
 
 import com.hoainhi.staywise.dtos.CapNhatTrangThaiXacMinhDTO;
+import com.hoainhi.staywise.dtos.ThongKeAdminDTO;
 import com.hoainhi.staywise.enums.VaiTro;
 import com.hoainhi.staywise.dtos.NguoiDungResponseDTO;
 import com.hoainhi.staywise.dtos.TuChoiHomeStayDTO;
 import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.NguoiDungServiceImpl;
+import com.hoainhi.staywise.services.serviceimpl.ThongKeAdminServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +18,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.AccessDeniedException;
 import java.security.Principal;
+import java.time.Year;
+import java.util.Map;
 
 
 @RestController
@@ -30,6 +34,9 @@ public class AdminController {
 
     @Autowired
     private KhuyenMaiPhongServiceImpl khuyenMaiPhongService;
+
+    @Autowired
+    private ThongKeAdminServiceImpl thongKeAdminService;
 
 
 
@@ -146,4 +153,20 @@ public class AdminController {
         nguoiDungService.capNhatVaiTro(id, vaiTroMoi, principal.getName());
         return ResponseEntity.ok("Cập nhật vai trò thành công");
     }
+
+    @GetMapping("/thong-ke")
+    public ResponseEntity<ThongKeAdminDTO> getThongKe(
+            @RequestParam(required = false) Integer nam) {
+        int namTruyVan = (nam != null) ? nam : Year.now().getValue();
+        return ResponseEntity.ok(thongKeAdminService.getThongKeAdmin(namTruyVan));
+    }
+
+    @GetMapping("/ai-phan-tich")
+    public ResponseEntity<?> phanTichBangAI(
+            @RequestParam(required = false) Integer nam) {
+        int namTruyVan = (nam != null) ? nam : Year.now().getValue();
+        String ketQua = thongKeAdminService.phanTichThongKeBangAI(namTruyVan);
+        return ResponseEntity.ok(Map.of("noiDung", ketQua));
+    }
+
 }
