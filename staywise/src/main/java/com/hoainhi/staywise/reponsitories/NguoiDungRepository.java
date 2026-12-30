@@ -31,25 +31,42 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
             Pageable pageable
     );
 
-    @Query("""
-    SELECT nd
-    FROM NguoiDung nd
-    WHERE
-        (
-            :tuKhoa IS NULL
-            OR LOWER(nd.hoTen) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
-            OR LOWER(nd.email) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
-            OR nd.soDienThoai LIKE CONCAT('%', :tuKhoa, '%')
-        )
-        AND (:vaiTro IS NULL OR nd.vaiTro = :vaiTro)
-        AND (:trangThai IS NULL OR nd.trangThaiUser = :trangThai)
-    """)
+    @Query(
+            value = """
+        SELECT nd
+        FROM NguoiDung nd
+        LEFT JOIN FETCH nd.hoSoChuHomeStay
+        WHERE
+            (
+                :tuKhoa IS NULL
+                OR LOWER(nd.hoTen) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+                OR LOWER(nd.email) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+                OR nd.soDienThoai LIKE CONCAT('%', :tuKhoa, '%')
+            )
+            AND (:vaiTro IS NULL OR nd.vaiTro = :vaiTro)
+            AND (:trangThai IS NULL OR nd.trangThaiUser = :trangThai)
+        """,
+            countQuery = """
+        SELECT COUNT(nd)
+        FROM NguoiDung nd
+        WHERE
+            (
+                :tuKhoa IS NULL
+                OR LOWER(nd.hoTen) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+                OR LOWER(nd.email) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))
+                OR nd.soDienThoai LIKE CONCAT('%', :tuKhoa, '%')
+            )
+            AND (:vaiTro IS NULL OR nd.vaiTro = :vaiTro)
+            AND (:trangThai IS NULL OR nd.trangThaiUser = :trangThai)
+        """
+    )
     Page<NguoiDung> timKiemNguoiDung(
             @Param("tuKhoa") String tuKhoa,
             @Param("vaiTro") VaiTro vaiTro,
             @Param("trangThai") TrangThaiUser trangThai,
             Pageable pageable
     );
+
 
     long countByVaiTro(VaiTro vaiTro);
 

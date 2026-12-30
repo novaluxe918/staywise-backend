@@ -1,6 +1,7 @@
 package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.DatPhong;
+import com.hoainhi.staywise.entities.ThanhToan;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiThanhToan;
 import org.springframework.data.domain.Page;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
@@ -33,6 +35,7 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
             @Param("tuKhoa") String tuKhoa,
             Pageable pageable
     );
+
 
     List<DatPhong> findByNguoiDung_IdOrderByNgayDatDesc(Long maNguoiDung);
 
@@ -105,4 +108,19 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
             @Param("ttThanhToan") TrangThaiThanhToan ttThanhToan,
             @Param("now") LocalDateTime now
     );
+
+    @Query("""
+    SELECT DISTINCT dp FROM DatPhong dp
+    JOIN dp.thanhToans tt
+    WHERE dp.trangThaiDatPhong = :trangThaiDatPhong
+      AND tt.trangThaiThanhToan = :trangThaiThanhToan
+      AND dp.hanXacNhan IS NOT NULL
+      AND dp.hanXacNhan < :now
+""")
+    List<DatPhong> findDonQuaHanXacNhan(
+            @Param("trangThaiDatPhong") TrangThaiDatPhong trangThaiDatPhong,
+            @Param("trangThaiThanhToan") TrangThaiThanhToan trangThaiThanhToan,
+            @Param("now") LocalDateTime now
+    );
+
 }

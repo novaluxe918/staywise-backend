@@ -30,5 +30,8 @@ public class DatPhongDTOResponse {
     private String tenPhong;
     private String tenHomeStay;
     private LocalDateTime hanThanhToan;
+    private LocalDateTime hanXacNhan;
+    private String lyDoHuy;
+
     private TrangThaiThanhToan trangThaiThanhToan;
 }

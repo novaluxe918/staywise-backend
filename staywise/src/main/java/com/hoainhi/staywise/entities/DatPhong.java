@@ -47,6 +47,11 @@ public class DatPhong {
     @Column(name = "han_thanh_toan")
     private LocalDateTime hanThanhToan;
 
+    @Column(name = "han_xac_nhan")
+    private LocalDateTime hanXacNhan;
+
+    @Column(name = "ly_do_huy")
+    private String lyDoHuy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "trangthai")

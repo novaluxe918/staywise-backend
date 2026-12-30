@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/dat-phong")
@@ -74,6 +75,14 @@ public class DatPhongController {
             @RequestParam(required = false) TrangThaiDatPhong trangThai
     ) {
         return ResponseEntity.ok(datPhongService.layLichSuDatPhong(maNguoiDung, trangThai));
+    }
+
+    @PutMapping("/xac-nhan-thanh-toan/{maDatPhong}")
+    public ResponseEntity<?> xacNhanThanhToan(@PathVariable Long maDatPhong) {
+        datPhongService.xacNhanThanhToan(maDatPhong);
+        return ResponseEntity.ok(Map.of(
+                "message", "Xác nhận thanh toán thành công!"
+        ));
     }
 
 

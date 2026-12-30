@@ -19,6 +19,6 @@ public interface DatPhongService {
             int page,
             int size
     );
-
+    void xacNhanThanhToan(Long maDatPhong);
 
 }

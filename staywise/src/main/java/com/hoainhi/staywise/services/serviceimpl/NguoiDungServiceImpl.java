@@ -351,16 +351,7 @@ public class NguoiDungServiceImpl implements NguoiDungService {
             int trang,
             int kichThuoc
     ) {
-
-
-        if (tuKhoa != null && tuKhoa.trim().isEmpty()) {
-            tuKhoa = null;
-        }
-
-        if (tuKhoa != null) {
-            tuKhoa = tuKhoa.trim();
-        }
-
+        String keyword = (tuKhoa == null || tuKhoa.trim().isEmpty()) ? null : tuKhoa.trim();
 
         Pageable pageable = PageRequest.of(
                 trang,
@@ -368,18 +359,14 @@ public class NguoiDungServiceImpl implements NguoiDungService {
                 Sort.by("id").descending()
         );
 
-        // Gọi Repository
-        Page<NguoiDung> danhSach =
-                nguoiDungRepository.timKiemNguoiDung(
-                        tuKhoa,
-                        vaiTro,
-                        trangThai,
-                        pageable
-                );
-
+        Page<NguoiDung> danhSach = nguoiDungRepository.timKiemNguoiDung(
+                keyword,
+                vaiTro,
+                trangThai,
+                pageable
+        );
 
         return danhSach.map(nd -> {
-
             NguoiDungResponseDTO dto = new NguoiDungResponseDTO();
 
             dto.setId(nd.getId());
@@ -390,6 +377,15 @@ public class NguoiDungServiceImpl implements NguoiDungService {
             dto.setVaiTro(nd.getVaiTro());
             dto.setTrangThaiUser(nd.getTrangThaiUser());
             dto.setNgayTao(nd.getNgayTao());
+
+            HoSoChuHomeStay hoSo = nd.getHoSoChuHomeStay();
+            if (hoSo != null) {
+                dto.setAnhCCCDMatTruoc(hoSo.getAnhCCCDMatTruoc());
+                dto.setAnhCCCDMatSau(hoSo.getAnhCCCDMatSau());
+                dto.setAnhGiayPhepKinhDoanh(hoSo.getAnhGiayPhepKinhDoanh());
+                dto.setTrangThaiXacMinh(hoSo.getTrangThaiXacMinh());
+                dto.setLyDoTuChoiXacMinh(hoSo.getLyDoTuChoiXacMinh());
+            }
 
             return dto;
         });

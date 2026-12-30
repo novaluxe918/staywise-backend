@@ -53,9 +53,12 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .ghiChu(dp.getGhiChu())
                 .trangThaiDatPhong(dp.getTrangThaiDatPhong())
                 .hanThanhToan(dp.getHanThanhToan())
+                .hanXacNhan(dp.getHanXacNhan())
+                .lyDoHuy(dp.getLyDoHuy())
                 .trangThaiThanhToan(layTrangThaiThanhToan(dp))
                 .build();
     }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -73,7 +76,6 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .showAllPhanTrang(maHomeStay, trangThai, keyword, pageable)
                 .map(this::mapToResponse);
     }
- 
 
     @Override
     @Transactional
@@ -100,26 +102,27 @@ public class DatPhongServiceImpl implements DatPhongService {
             );
         }
 
+        LocalDateTime now = LocalDateTime.now();
 
         DatPhong datPhong = new DatPhong();
         datPhong.setNguoiDung(nguoiDung);
         datPhong.setPhong(phong);
         datPhong.setNgayNhanPhong(request.getNgayNhanPhong());
         datPhong.setNgayTraPhong(request.getNgayTraPhong());
-        datPhong.setNgayDat(LocalDateTime.now());
-        datPhong.setNgayCapNhat(LocalDateTime.now());
+        datPhong.setNgayDat(now);
+        datPhong.setNgayCapNhat(now);
         datPhong.setTongTien(request.getTongTien());
         datPhong.setGhiChu(request.getGhiChu());
         datPhong.setTheLoaiNguoi(request.getTheLoaiNguoi());
         datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.CHO_XAC_NHAN);
-        datPhong.setHanThanhToan(LocalDateTime.now().plusMinutes(5)); // <-- Giữ phòng 5 phút
+        datPhong.setHanThanhToan(now.plusMinutes(5));
 
         if (request.getSoNguoiDats() != null && !request.getSoNguoiDats().isEmpty()) {
             List<SoNguoiDat> danhSachSoNguoi = request.getSoNguoiDats().stream()
                     .filter(item -> item.getSoLuong() > 0)
                     .map(item -> {
                         SoNguoiDat snd = new SoNguoiDat();
-                        snd.setDatPhong(datPhong); // Gán khóa ngoại maDatPhong
+                        snd.setDatPhong(datPhong);
                         snd.setTheLoaiNguoi(item.getTheLoaiNguoi());
                         snd.setSoLuong(item.getSoLuong());
                         return snd;
@@ -135,6 +138,7 @@ public class DatPhongServiceImpl implements DatPhongService {
         thanhToan.setDatPhong(saved);
         thanhToan.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_THANH_TOAN);
         thanhToan.setSoTien(saved.getTongTien());
+        thanhToan.setPhuongThuc("CHUYEN_KHOAN_QR");
         thanhToanRepository.save(thanhToan);
 
         return DatPhongDTOResponse.builder()
@@ -148,22 +152,78 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .ghiChu(saved.getGhiChu())
                 .trangThaiDatPhong(saved.getTrangThaiDatPhong())
                 .hanThanhToan(saved.getHanThanhToan())
+                .hanXacNhan(saved.getHanXacNhan())
+                .lyDoHuy(saved.getLyDoHuy())
                 .message("Đặt phòng thành công! Vui lòng thanh toán trong vòng 5 phút để giữ chỗ.")
                 .build();
     }
 
+    @Override
+    @Transactional
+    public void xacNhanThanhToan(Long maDatPhong) {
+        LocalDateTime now = LocalDateTime.now();
+
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
+
+        if (datPhong.getHanThanhToan() != null && now.isAfter(datPhong.getHanThanhToan())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Đơn đặt phòng đã hết hạn thanh toán (5 phút)."
+            );
+        }
+
+        ThanhToan thanhToan = thanhToanRepository.findByDatPhongId(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy thông tin thanh toán"
+                ));
+
+        if (thanhToan.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN) {
+            return;
+        }
+
+        thanhToan.setTrangThaiThanhToan(TrangThaiThanhToan.DA_THANH_TOAN);
+        thanhToan.setNgayThanhToan(now);
+        thanhToan.setMaGiaoDich("STAYWISE-" + maDatPhong + "-" + System.currentTimeMillis());
+        if (thanhToan.getPhuongThuc() == null || thanhToan.getPhuongThuc().isBlank()) {
+            thanhToan.setPhuongThuc("CHUYEN_KHOAN_QR");
+        }
+        thanhToanRepository.save(thanhToan);
+
+        datPhong.setNgayCapNhat(now);
+        datPhong.setHanXacNhan(now.plusMinutes(5));
+        datPhongRepository.save(datPhong);
+    }
 
     @Override
+    @Transactional
     public DatPhongDTOResponse xacNhanDatPhong(Long maDatPhong) {
         DatPhong datPhong = datPhongRepository.findById(maDatPhong)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn đặt phòng"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
 
         if (datPhong.getTrangThaiDatPhong() != TrangThaiDatPhong.CHO_XAC_NHAN) {
-            throw new IllegalStateException("Chỉ có thể xác nhận đơn đang ở trạng thái chờ xác nhận");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chỉ có thể xác nhận đơn đang ở trạng thái chờ xác nhận"
+            );
+        }
+
+        ThanhToan thanhToan = thanhToanRepository.findByDatPhongId(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy thông tin thanh toán"
+                ));
+
+        if (thanhToan.getTrangThaiThanhToan() != TrangThaiThanhToan.DA_THANH_TOAN) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chỉ có thể xác nhận đơn đã thanh toán thành công"
+            );
         }
 
         datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.DA_XAC_NHAN);
         datPhong.setNgayCapNhat(LocalDateTime.now());
+        datPhong.setHanXacNhan(null);
 
         DatPhong updated = datPhongRepository.save(datPhong);
 
@@ -177,9 +237,14 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .tongTien(updated.getTongTien())
                 .ghiChu(updated.getGhiChu())
                 .trangThaiDatPhong(updated.getTrangThaiDatPhong())
+                .hanThanhToan(updated.getHanThanhToan())
+                .hanXacNhan(updated.getHanXacNhan())
+                .lyDoHuy(updated.getLyDoHuy())
                 .message("Đã xác nhận đơn đặt phòng thành công.")
                 .build();
     }
+
+
 
     private TrangThaiThanhToan layTrangThaiThanhToan(DatPhong dp) {
         if (dp.getThanhToans() == null || dp.getThanhToans().isEmpty()) {

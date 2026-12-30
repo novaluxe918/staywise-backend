@@ -19,27 +19,32 @@ public class DatPhongScheduler {
 
     private final DatPhongRepository datPhongRepository;
 
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 10000)
     @Transactional
-    public void huyDonQuaHan() {
-        List<DatPhong> donQuaHan = datPhongRepository.findDonQuaHanThanhToan(
+    public void huyDonQuaHanXacNhan() {
+        List<DatPhong> donQuaHan = datPhongRepository.findDonQuaHanXacNhan(
                 TrangThaiDatPhong.CHO_XAC_NHAN,
-                TrangThaiThanhToan.CHO_THANH_TOAN,
+                TrangThaiThanhToan.DA_THANH_TOAN,
                 LocalDateTime.now()
         );
 
         for (DatPhong dp : donQuaHan) {
             dp.setTrangThaiDatPhong(TrangThaiDatPhong.DA_HUY);
+            dp.setLyDoHuy("Tự động hủy do chủ nhà quá hạn xác nhận");
+            dp.setHanXacNhan(null);
+
             if (dp.getThanhToans() != null) {
                 for (ThanhToan tt : dp.getThanhToans()) {
-                    if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN) {
-                        tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HUY);
+                    if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN) {
+                        tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HOAN_TIEN);
                     }
                 }
             }
         }
+
         if (!donQuaHan.isEmpty()) {
             datPhongRepository.saveAll(donQuaHan);
         }
     }
+
 }
