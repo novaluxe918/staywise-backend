@@ -123,4 +123,14 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
             @Param("now") LocalDateTime now
     );
 
+    @Query("SELECT d.trangThaiDatPhong, COUNT(d) FROM DatPhong d " +
+            "WHERE d.phong.homeStay.id = :homeStayId " +
+            "AND d.ngayDat IS NOT NULL " +
+            "AND YEAR(d.ngayDat) = :nam " +
+            "GROUP BY d.trangThaiDatPhong")
+    List<Object[]> thongKeTrangThaiDon(
+            @Param("homeStayId") Long homeStayId,
+            @Param("nam") int nam
+    );
+
 }

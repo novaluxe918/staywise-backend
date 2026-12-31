@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,5 +31,44 @@ public interface ThanhToanRepository extends JpaRepository<ThanhToan, Long> {
     );
 
     Optional<ThanhToan> findByDatPhongId(Long maDatPhong);
+
+
+    @Query("SELECT COALESCE(SUM(t.soTien), 0) FROM ThanhToan t " +
+            "WHERE t.datPhong.phong.homeStay.id = :homeStayId " +
+            "AND t.trangThaiThanhToan = :trangThai " +
+            "AND t.ngayThanhToan IS NOT NULL " +
+            "AND YEAR(t.ngayThanhToan) = :nam")
+    BigDecimal tinhTongTienTheoTrangThai(
+            @Param("homeStayId") Long homeStayId,
+            @Param("trangThai") TrangThaiThanhToan trangThai,
+            @Param("nam") int nam
+    );
+
+    @Query("SELECT MONTH(t.ngayThanhToan), COALESCE(SUM(t.soTien), 0) FROM ThanhToan t " +
+            "WHERE t.datPhong.phong.homeStay.id = :homeStayId " +
+            "AND t.trangThaiThanhToan = :trangThai " +
+            "AND t.ngayThanhToan IS NOT NULL " +
+            "AND YEAR(t.ngayThanhToan) = :nam " +
+            "GROUP BY MONTH(t.ngayThanhToan)")
+    List<Object[]> thongKeDoanhThuTheoThang(
+            @Param("homeStayId") Long homeStayId,
+            @Param("trangThai") TrangThaiThanhToan trangThai,
+            @Param("nam") int nam
+    );
+
+    @Query("SELECT t.datPhong.phong.id, t.datPhong.phong.tenPhong, COUNT(t), COALESCE(SUM(t.soTien), 0) " +
+            "FROM ThanhToan t " +
+            "WHERE t.datPhong.phong.homeStay.id = :homeStayId " +
+            "AND t.trangThaiThanhToan = :trangThai " +
+            "AND t.ngayThanhToan IS NOT NULL " +
+            "AND YEAR(t.ngayThanhToan) = :nam " +
+            "GROUP BY t.datPhong.phong.id, t.datPhong.phong.tenPhong " +
+            "ORDER BY SUM(t.soTien) DESC")
+    List<Object[]> topPhongDoanhThu(
+            @Param("homeStayId") Long homeStayId,
+            @Param("trangThai") TrangThaiThanhToan trangThai,
+            @Param("nam") int nam
+    );
+
 
 }
