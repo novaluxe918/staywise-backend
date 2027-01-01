@@ -9,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,46 @@ public class DatPhongController {
                 "message", "Xác nhận thanh toán thành công!"
         ));
     }
+
+    @PutMapping("/hoan-tat/{id}")
+    public ResponseEntity<?> hoanTatDatPhong(@PathVariable("id") Long maDatPhong) {
+        try {
+            return ResponseEntity.ok(datPhongService.hoanTatDatPhong(maDatPhong));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi hoàn tất đơn đặt phòng: " + e.getMessage());
+        }
+    }
+
+    @PutMapping("/huy/{id}")
+    public ResponseEntity<?> huyDatPhong(
+            @PathVariable("id") Long maDatPhong,
+            @RequestParam(required = false) String lyDoHuy
+    ) {
+        try {
+            return ResponseEntity.ok(datPhongService.huyDatPhong(maDatPhong, lyDoHuy));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi hủy đơn đặt phòng: " + e.getMessage());
+        }
+    }
+    @PutMapping("/xac-nhan-hoan-tien/{id}")
+    public ResponseEntity<?> xacNhanDaHoanTien(@PathVariable("id") Long maDatPhong) {
+        try {
+            return ResponseEntity.ok(datPhongService.xacNhanDaHoanTien(maDatPhong));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Lỗi khi xác nhận hoàn tiền: " + e.getMessage());
+        }
+    }
+
+
 
 
 }

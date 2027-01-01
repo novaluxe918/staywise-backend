@@ -20,5 +20,9 @@ public interface DatPhongService {
             int size
     );
     void xacNhanThanhToan(Long maDatPhong);
+    DatPhongDTOResponse hoanTatDatPhong(Long maDatPhong);
+    DatPhongDTOResponse huyDatPhong(Long maDatPhong, String lyDoHuy);
+    DatPhongDTOResponse xacNhanDaHoanTien(Long maDatPhong);
+
 
 }

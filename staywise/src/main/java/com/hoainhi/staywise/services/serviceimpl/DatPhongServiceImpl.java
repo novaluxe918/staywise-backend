@@ -20,7 +20,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -39,10 +41,20 @@ public class DatPhongServiceImpl implements DatPhongService {
 
 
     private DatPhongDTOResponse mapToResponse(DatPhong dp) {
+        String sdtChu = null;
+        if (dp.getPhong() != null && dp.getPhong().getHomeStay() != null) {
+            HomeStay hs = dp.getPhong().getHomeStay();
+            if (hs.getSoDienThoai() != null && !hs.getSoDienThoai().isBlank()) {
+                sdtChu = hs.getSoDienThoai();
+            } else if (hs.getNguoiDung() != null) {
+                sdtChu = hs.getNguoiDung().getSoDienThoai();
+            }
+        }
         return DatPhongDTOResponse.builder()
                 .maDatPhong(dp.getId())
                 .maNguoiDung(dp.getNguoiDung().getId())
                 .tenNguoiDung(dp.getNguoiDung().getHoTen())
+                .sdtChuHomeStay(sdtChu)
                 .maPhong(dp.getPhong().getId())
                 .tenPhong(dp.getPhong().getTenPhong())
                 .tenHomeStay(dp.getPhong().getHomeStay().getTenHomeStay())
@@ -198,6 +210,105 @@ public class DatPhongServiceImpl implements DatPhongService {
 
     @Override
     @Transactional
+    public DatPhongDTOResponse hoanTatDatPhong(Long maDatPhong) {
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
+
+        if (datPhong.getTrangThaiDatPhong() != TrangThaiDatPhong.DA_XAC_NHAN) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chỉ có thể hoàn tất đơn đang ở trạng thái Đã xác nhận"
+            );
+        }
+
+        datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.HOAN_TAT);
+        datPhong.setNgayCapNhat(LocalDateTime.now());
+
+        DatPhong updated = datPhongRepository.save(datPhong);
+        return mapToResponse(updated);
+    }
+
+    @Override
+    @Transactional
+    public DatPhongDTOResponse huyDatPhong(Long maDatPhong, String lyDoHuy) {
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
+
+        if (datPhong.getTrangThaiDatPhong() == TrangThaiDatPhong.DA_HUY
+                || datPhong.getTrangThaiDatPhong() == TrangThaiDatPhong.HOAN_TAT) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Không thể hủy đơn ở trạng thái hiện tại"
+            );
+        }
+
+        LocalDate ngayNhan = datPhong.getNgayNhanPhong().toLocalDate();
+        if (!LocalDate.now().isBefore(ngayNhan)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chỉ có thể hủy đơn trước ngày nhận phòng"
+            );
+        }
+
+        long soNgayConLai = ChronoUnit.DAYS.between(LocalDate.now(), ngayNhan);
+        boolean coHoanTien = datPhong.getTrangThaiDatPhong() == TrangThaiDatPhong.CHO_XAC_NHAN
+                || soNgayConLai >= 3;
+
+        datPhong.setTrangThaiDatPhong(TrangThaiDatPhong.DA_HUY);
+        datPhong.setNgayCapNhat(LocalDateTime.now());
+        datPhong.setHanThanhToan(null);
+        datPhong.setHanXacNhan(null);
+        datPhong.setLyDoHuy(
+                (lyDoHuy != null && !lyDoHuy.isBlank()) ? lyDoHuy.trim() : "Hủy đơn đặt phòng"
+        );
+
+        if (datPhong.getThanhToans() != null && !datPhong.getThanhToans().isEmpty()) {
+            for (ThanhToan tt : datPhong.getThanhToans()) {
+                if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN) {
+                    tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HUY);
+                } else if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN && coHoanTien) {
+                    tt.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_HOAN_TIEN);
+                }
+            }
+            thanhToanRepository.saveAll(datPhong.getThanhToans());
+        }
+
+        return mapToResponse(datPhongRepository.save(datPhong));
+    }
+
+    @Override
+    @Transactional
+    public DatPhongDTOResponse xacNhanDaHoanTien(Long maDatPhong) {
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
+
+        boolean coDonChoHoan = false;
+        if (datPhong.getThanhToans() != null) {
+            for (ThanhToan tt : datPhong.getThanhToans()) {
+                if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_HOAN_TIEN) {
+                    tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HOAN_TIEN);
+                    coDonChoHoan = true;
+                }
+            }
+        }
+
+        if (!coDonChoHoan) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Đơn này không ở trạng thái chờ hoàn tiền"
+            );
+        }
+
+        thanhToanRepository.saveAll(datPhong.getThanhToans());
+        datPhong.setNgayCapNhat(LocalDateTime.now());
+        return mapToResponse(datPhongRepository.save(datPhong));
+    }
+
+
+    @Override
+    @Transactional
     public DatPhongDTOResponse xacNhanDatPhong(Long maDatPhong) {
         DatPhong datPhong = datPhongRepository.findById(maDatPhong)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -289,22 +400,7 @@ public class DatPhongServiceImpl implements DatPhongService {
                 : datPhongRepository.findByNguoiDung_IdOrderByNgayDatDesc(maNguoiDung);
 
         return danhSach.stream()
-                .map(dp -> DatPhongDTOResponse.builder()
-                        .maDatPhong(dp.getId())
-                        .maNguoiDung(dp.getNguoiDung().getId())
-                        .maPhong(dp.getPhong().getId())
-                        .tenPhong(dp.getPhong().getTenPhong())
-                        .tenNguoiDung(dp.getNguoiDung().getHoTen())
-                        .tenHomeStay(dp.getPhong().getHomeStay().getTenHomeStay())
-                        .ngayNhanPhong(dp.getNgayNhanPhong())
-                        .ngayTraPhong(dp.getNgayTraPhong())
-                        .ngayDat(dp.getNgayDat())
-                        .tongTien(dp.getTongTien())
-                        .ghiChu(dp.getGhiChu())
-                        .trangThaiDatPhong(dp.getTrangThaiDatPhong())
-                        .hanThanhToan(dp.getHanThanhToan())
-                        .trangThaiThanhToan(layTrangThaiThanhToan(dp))
-                        .build())
+                .map(this::mapToResponse)
                 .toList();
     }
 

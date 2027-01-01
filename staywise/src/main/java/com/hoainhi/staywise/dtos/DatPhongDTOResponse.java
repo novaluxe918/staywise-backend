@@ -34,4 +34,6 @@ public class DatPhongDTOResponse {
     private String lyDoHuy;
 
     private TrangThaiThanhToan trangThaiThanhToan;
+    private String sdtChuHomeStay;
+
 }
