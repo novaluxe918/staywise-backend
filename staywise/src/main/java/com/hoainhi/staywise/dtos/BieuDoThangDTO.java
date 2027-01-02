@@ -11,4 +11,5 @@ public class BieuDoThangDTO {
     private int thang;
     private long soUser;
     private long soOwner;
+    private long soAdmin;
 }

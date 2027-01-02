@@ -7,8 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -17,6 +19,7 @@ import java.util.Map;
 
 @Controller
 @RequestMapping("/giaPhong")
+@PreAuthorize("hasRole('OWNER')")
 public class GiaPhongController {
 
     @Autowired
@@ -44,6 +47,8 @@ public class GiaPhongController {
         try{
             String message = giaPhongService.saveGiaPhong(giaPhongDTO);
              return ResponseEntity.ok(message);
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (ConstraintViolationException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
 
@@ -74,6 +79,8 @@ public class GiaPhongController {
             JsonNode jsonNode = objectMapper.readTree(ketQuaJson);
 
             return ResponseEntity.ok(jsonNode);
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Lỗi khi phân tích giá AI: " + e.getMessage()));
         }

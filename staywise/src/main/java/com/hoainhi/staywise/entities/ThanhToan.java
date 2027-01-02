@@ -62,4 +62,25 @@ public class ThanhToan {
     @Column(name = "noi_dung_chuyen_khoan")
     private String noiDungChuyenKhoan;
 
+    @Column(name = "phan_tram_hoan")
+    private Integer phanTramHoan;
+
+    @Column(name = "so_tien_hoan", precision = 15, scale = 2)
+    private BigDecimal soTienHoan;
+
+    @Column(name = "ngan_hang_hoan")
+    private String nganHangHoan;
+
+    @Column(name = "so_tai_khoan_hoan")
+    private String soTaiKhoanHoan;
+
+    @Column(name = "ten_chu_tai_khoan_hoan")
+    private String tenChuTaiKhoanHoan;
+
+    @Column(name = "ma_giao_dich_hoan")
+    private String maGiaoDichHoan;
+
+    @Column(name = "ngay_hoan_tien")
+    private LocalDateTime ngayHoanTien;
+
 }

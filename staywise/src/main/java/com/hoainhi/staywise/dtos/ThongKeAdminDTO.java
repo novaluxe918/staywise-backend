@@ -12,8 +12,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ThongKeAdminDTO {
+    private long tongTaiKhoan;
     private long tongNguoiDung;
     private long tongChuNha;
+    private long tongAdmin;
     private long homestayHoatDong;
     private long homestayChoDuyet;
     private List<BieuDoThangDTO> tangTruongNguoiDung;

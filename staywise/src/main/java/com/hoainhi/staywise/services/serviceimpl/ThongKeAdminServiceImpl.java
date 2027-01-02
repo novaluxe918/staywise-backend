@@ -33,12 +33,14 @@ public class ThongKeAdminServiceImpl implements ThongKeAdminService {
 
         long tongNguoiDung = nguoiDungRepository.countByVaiTro(VaiTro.USER);
         long tongChuNha = nguoiDungRepository.countByVaiTro(VaiTro.OWNER);
+        long tongAdmin = nguoiDungRepository.countByVaiTro(VaiTro.ADMIN);
+        long tongTaiKhoan = tongNguoiDung + tongChuNha + tongAdmin;
         long homestayHoatDong = homeStayRepository.countByTrangThaiHomeStay(TrangThaiHomeStay.DA_DUYET);
         long homestayChoDuyet = homeStayRepository.countByTrangThaiHomeStay(TrangThaiHomeStay.CHO_DUYET);
 
         List<BieuDoThangDTO> tangTruongList = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
-            tangTruongList.add(new BieuDoThangDTO(i, 0, 0));
+            tangTruongList.add(new BieuDoThangDTO(i, 0, 0, 0));
         }
 
         List<Object[]> rawNguoiDung = nguoiDungRepository.thongKeNguoiDungTheoThang(nam);
@@ -49,9 +51,11 @@ public class ThongKeAdminServiceImpl implements ThongKeAdminService {
 
             BieuDoThangDTO item = tangTruongList.get(thang - 1);
             if (vaiTro == VaiTro.USER) {
-                item.setSoUser(soLuong);
+                item.setSoUser(item.getSoUser() + soLuong);
             } else if (vaiTro == VaiTro.OWNER) {
-                item.setSoOwner(soLuong);
+                item.setSoOwner(item.getSoOwner() + soLuong);
+            } else if (vaiTro == VaiTro.ADMIN) {
+                item.setSoAdmin(item.getSoAdmin() + soLuong);
             }
         }
 
@@ -78,8 +82,10 @@ public class ThongKeAdminServiceImpl implements ThongKeAdminService {
                 .toList();
 
         return ThongKeAdminDTO.builder()
+                .tongTaiKhoan(tongTaiKhoan)
                 .tongNguoiDung(tongNguoiDung)
                 .tongChuNha(tongChuNha)
+                .tongAdmin(tongAdmin)
                 .homestayHoatDong(homestayHoatDong)
                 .homestayChoDuyet(homestayChoDuyet)
                 .tangTruongNguoiDung(tangTruongList)
@@ -102,18 +108,22 @@ public class ThongKeAdminServiceImpl implements ThongKeAdminService {
     - Mỗi ý tối đa 1-2 câu, có dẫn chứng con số cụ thể.
 
     Số liệu:
+    - Tổng tài khoản (tất cả vai trò): %d
     - Tổng khách hàng (USER): %d
-    - Tổng chủ nhà (OWNER): %d
+    - Tổng chủ homestay (OWNER): %d
+    - Tổng quản trị viên (ADMIN): %d
     - Homestay đang hoạt động: %d
     - Homestay đang chờ duyệt: %d
-    - Tăng trưởng người dùng theo tháng: %s
+    - Tăng trưởng tài khoản theo tháng: %s
     - Phân bổ homestay theo tỉnh/thành: %s
 
     Nội dung cần bám sát: xu hướng tăng trưởng, mức độ tập trung nguồn cung theo khu vực, tình trạng tồn đọng kiểm duyệt và 1 đề xuất hành động ngắn gọn.
     """,
                 nam,
+                data.getTongTaiKhoan(),
                 data.getTongNguoiDung(),
                 data.getTongChuNha(),
+                data.getTongAdmin(),
                 data.getHomestayHoatDong(),
                 data.getHomestayChoDuyet(),
                 data.getTangTruongNguoiDung().toString(),

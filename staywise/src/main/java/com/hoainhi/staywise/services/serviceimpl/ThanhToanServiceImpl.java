@@ -253,7 +253,7 @@ public class ThanhToanServiceImpl implements ThanhToanService {
                 && dp.getPhong().getHomeStay() != null
                 && dp.getPhong().getHomeStay().getNguoiDung() != null
                 && Objects.equals(dp.getPhong().getHomeStay().getNguoiDung().getId(), user.getId());
-        boolean isAdmin = user.getVaiTro() == VaiTro.ADMIN || user.getVaiTro() == VaiTro.SUPER_ADMIN;
+        boolean isAdmin = user.getVaiTro() == VaiTro.ADMIN;
 
         if (!isKhach && !isOwner && !isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xem đơn đặt phòng này");
@@ -378,9 +378,11 @@ public class ThanhToanServiceImpl implements ThanhToanService {
             tt.setPhuongThuc("PAYOS_VIETQR");
 
             if (dp.getTrangThaiDatPhong() == TrangThaiDatPhong.DA_HUY) {
-                // Khách chuyển tiền muộn sau khi đơn đã hủy -> đánh dấu Chờ hoàn tiền
+                // Khách chuyển tiền muộn sau khi đơn đã hủy -> đánh dấu Chờ hoàn tiền 100%
                 tt.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_HOAN_TIEN);
-                log.warn("Nhận thanh toán payOS cho đơn ĐÃ HỦY #{} (orderCode={}), chuyển sang CHO_HOAN_TIEN",
+                tt.setPhanTramHoan(100);
+                tt.setSoTienHoan(tt.getSoTien() != null ? tt.getSoTien() : dp.getTongTien());
+                log.warn("Nhận thanh toán payOS cho đơn ĐÃ HỦY #{} (orderCode={}), chuyển sang CHO_HOAN_TIEN (100%)",
                         dp.getId(), orderCode);
             } else {
                 tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_THANH_TOAN);

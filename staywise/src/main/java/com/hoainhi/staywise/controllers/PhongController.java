@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -79,6 +80,8 @@ public class PhongController {
             String message = phongService.savePhong(dto);
             return ResponseEntity.ok(message);
 
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (ConstraintViolationException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
 
@@ -93,6 +96,8 @@ public class PhongController {
             phongService.xoa(id);
             return ResponseEntity.ok().body("Xoa phong thanh cong");
 
+        } catch (ResponseStatusException e) {
+            throw e;
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }

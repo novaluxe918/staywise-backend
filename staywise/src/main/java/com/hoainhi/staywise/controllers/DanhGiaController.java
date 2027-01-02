@@ -82,7 +82,7 @@ public class DanhGiaController {
     }
 
     // Admin: xem toàn bộ đánh giá để kiểm duyệt
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public ResponseEntity<List<DanhGiaResponse>> layTatCaDanhGia(
             @RequestParam(required = false) TrangThaiDanhGia trangThai
@@ -90,13 +90,13 @@ public class DanhGiaController {
         return ResponseEntity.ok(danhGiaService.layTatCaDanhGia(trangThai));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/an/{maDanhGia}")
     public ResponseEntity<DanhGiaResponse> anDanhGia(@PathVariable Long maDanhGia) {
         return ResponseEntity.ok(danhGiaService.anDanhGia(maDanhGia));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/hien-thi/{maDanhGia}")
     public ResponseEntity<DanhGiaResponse> hienThiDanhGia(@PathVariable Long maDanhGia) {
         return ResponseEntity.ok(danhGiaService.hienThiDanhGia(maDanhGia));

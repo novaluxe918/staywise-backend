@@ -4,11 +4,13 @@ import com.hoainhi.staywise.dtos.PhongDTO;
 import com.hoainhi.staywise.entities.GiaPhong;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
+import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.helpers.PhongHelper;
 import com.hoainhi.staywise.reponsitories.DatPhongRepository;
 import com.hoainhi.staywise.reponsitories.HomeStayRepository;
+import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.PhongService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,8 +18,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,6 +31,7 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -40,7 +47,29 @@ public class PhongServiceImpl implements PhongService {
     private DatPhongRepository datPhongRepository;
 
     @Autowired
+    private NguoiDungRepository nguoiDungRepository;
+
+    @Autowired
     private PhongHelper phongHelper;
+
+    private NguoiDung layOwnerHienTai() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập");
+        }
+        return nguoiDungRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy người dùng"));
+    }
+
+    private void kiemTraQuyenHomeStay(HomeStay homeStay, NguoiDung owner) {
+        if (homeStay == null || homeStay.getNguoiDung() == null
+                || !Objects.equals(homeStay.getNguoiDung().getId(), owner.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Bạn không có quyền quản lý HomeStay này"
+            );
+        }
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -55,6 +84,11 @@ public class PhongServiceImpl implements PhongService {
         if (maHomeStay == null) {
             return Page.empty(pageable);
         }
+
+        NguoiDung owner = layOwnerHienTai();
+        HomeStay homeStay = homeStayRepository.findById(maHomeStay)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy homestay!"));
+        kiemTraQuyenHomeStay(homeStay, owner);
 
         boolean coTuKhoa = tuKhoa != null && !tuKhoa.trim().isEmpty();
 
@@ -77,8 +111,10 @@ public class PhongServiceImpl implements PhongService {
     @Override
     @Transactional
     public void xoa(Long id) {
+        NguoiDung owner = layOwnerHienTai();
         Phong phong = phongRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng!"));
+        kiemTraQuyenHomeStay(phong.getHomeStay(), owner);
         phong.setTrangThaiPhong(TrangThaiPhong.DA_XOA);
         phongRepository.save(phong);
     }
@@ -86,17 +122,20 @@ public class PhongServiceImpl implements PhongService {
     @Override
     @Transactional
     public String savePhong(PhongDTO dto) {
+        NguoiDung owner = layOwnerHienTai();
         boolean themMoi = dto.getId() == null;
         phongHelper.validatePhongDTO(dto, themMoi);
 
         Phong phong = themMoi
                 ? new Phong()
                 : phongRepository.findById(dto.getId())
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng!"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng!"));
 
         if (themMoi) {
             HomeStay homeStay = homeStayRepository.findById(dto.getMaHomeStay())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy homestay!"));
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy homestay!"));
+
+            kiemTraQuyenHomeStay(homeStay, owner);
 
             if (homeStay.getTrangThaiHomeStay() != TrangThaiHomeStay.DA_DUYET) {
                 throw new RuntimeException("HomeStay chưa được duyệt hoặc không còn hoạt động!");
@@ -105,6 +144,8 @@ public class PhongServiceImpl implements PhongService {
             phong.setHomeStay(homeStay);
             phong.setTrangThaiPhong(TrangThaiPhong.HOAT_DONG);
             phong.setNgayTao(LocalDateTime.now());
+        } else {
+            kiemTraQuyenHomeStay(phong.getHomeStay(), owner);
         }
 
         if (dto.getTenPhong() != null) phong.setTenPhong(dto.getTenPhong());

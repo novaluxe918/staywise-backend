@@ -3,6 +3,7 @@ package com.hoainhi.staywise.services.serviceimpl;
 import com.hoainhi.staywise.dtos.HomeStayUuDaiDTO;
 import com.hoainhi.staywise.dtos.KhuyenMaiPhongDTO;
 import com.hoainhi.staywise.dtos.UuDaiClientDTO;
+import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.KhuyenMaiPhong;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.Phong;
@@ -11,14 +12,17 @@ import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
 import com.hoainhi.staywise.enums.TrangThaiPhong;
 import com.hoainhi.staywise.enums.VaiTro;
 import com.hoainhi.staywise.helpers.KhuyenMaiPhongHelper;
+import com.hoainhi.staywise.reponsitories.HomeStayRepository;
 import com.hoainhi.staywise.reponsitories.KhuyenMaiPhongRepository;
 import com.hoainhi.staywise.services.KhuyenMaiPhongService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -35,6 +39,9 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
 
     @Autowired
     private KhuyenMaiPhongRepository khuyenMaiPhongRepository;
+
+    @Autowired
+    private HomeStayRepository homeStayRepository;
 
     @Autowired
     private KhuyenMaiPhongHelper khuyenMaiPhongHelper;
@@ -99,6 +106,17 @@ public class KhuyenMaiPhongServiceImpl implements KhuyenMaiPhongService {
     @Override
     @Transactional(readOnly = true)
     public Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(Long maHomeStay, Pageable pageable) {
+        NguoiDung user = khuyenMaiPhongHelper.getAuthenticatedManager();
+        HomeStay hs = homeStayRepository.findById(maHomeStay)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy HomeStay"));
+        if (user.getVaiTro() == VaiTro.OWNER
+                && (hs.getNguoiDung() == null || !hs.getNguoiDung().getId().equals(user.getId()))) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Bạn không có quyền xem khuyến mãi của HomeStay này"
+            );
+        }
+
         Page<KhuyenMaiPhong> danhSach = khuyenMaiPhongRepository
                 .findAllByPhong_HomeStay_IdAndTrangThaiKhuyenMaiNot(
                         maHomeStay, TrangThaiKhuyenMai.DA_XOA, pageable

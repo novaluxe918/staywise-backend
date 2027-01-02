@@ -25,6 +25,7 @@ public interface NguoiDungRepository extends JpaRepository<NguoiDung, Long> {
             List<VaiTro> vaiTros,
             Pageable pageable
     );
+    List<NguoiDung> findByVaiTroIn(List<VaiTro> vaiTros);
     Page<NguoiDung> findByVaiTroAndHoTenContainingIgnoreCase(
             VaiTro vaiTro,
             String hoTen,

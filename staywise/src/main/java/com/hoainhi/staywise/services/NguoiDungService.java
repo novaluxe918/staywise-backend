@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.AccessDeniedException;
 
 @Service
 public interface NguoiDungService {
@@ -46,7 +45,6 @@ public interface NguoiDungService {
             CapNhatTrangThaiUserDTO dto
     );
 
-    void capNhatVaiTro(Long targetUserId, VaiTro vaiTroMoi, String emailNguoiThucHien) throws AccessDeniedException;
-
+    void doiMatKhau(String email, DoiMatKhauDTO dto);
 
 }

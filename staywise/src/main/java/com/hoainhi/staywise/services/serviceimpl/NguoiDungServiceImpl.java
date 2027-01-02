@@ -20,12 +20,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 
 @Service
@@ -45,6 +47,9 @@ public class NguoiDungServiceImpl implements NguoiDungService {
 
     @Autowired
     private ThongBaoServiceImpl thongBaoService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
 
     @Override
@@ -416,25 +421,45 @@ public class NguoiDungServiceImpl implements NguoiDungService {
         nguoiDungRepository.save(nguoiDung);
     }
 
+    @Override
     @Transactional
-    public void capNhatVaiTro(Long targetUserId, VaiTro vaiTroMoi, String emailNguoiThucHien) throws AccessDeniedException {
-        NguoiDung currentUser = nguoiDungRepository.findByEmail(emailNguoiThucHien)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài khoản hiện tại"));
+    public void doiMatKhau(String email, DoiMatKhauDTO dto) {
+        NguoiDung nd = nguoiDungRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy người dùng"
+                ));
 
-        if (currentUser.getVaiTro() != VaiTro.SUPER_ADMIN) {
-            throw new AccessDeniedException("Chỉ Admin chính mới có quyền thay đổi vai trò!");
+        if (nd.getMatKhau() == null || nd.getMatKhau().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tài khoản đăng nhập bằng Google không hỗ trợ đổi mật khẩu tại đây"
+            );
         }
 
-        NguoiDung targetUser = nguoiDungRepository.findById(targetUserId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng cần cấp quyền"));
-
-        if (targetUser.getVaiTro() == VaiTro.SUPER_ADMIN || vaiTroMoi == VaiTro.SUPER_ADMIN) {
-            throw new IllegalArgumentException("Không thể thay đổi quyền Admin chính!");
+        if (!passwordEncoder.matches(dto.getMatKhauCu(), nd.getMatKhau())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Mật khẩu hiện tại không chính xác"
+            );
         }
 
-        targetUser.setVaiTro(vaiTroMoi);
-        nguoiDungRepository.save(targetUser);
+        if (!dto.getMatKhauMoi().equals(dto.getXacNhanMatKhau())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Mật khẩu xác nhận không khớp"
+            );
+        }
+
+        if (passwordEncoder.matches(dto.getMatKhauMoi(), nd.getMatKhau())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Mật khẩu mới phải khác mật khẩu hiện tại"
+            );
+        }
+
+        nd.setMatKhau(passwordEncoder.encode(dto.getMatKhauMoi()));
+        nguoiDungRepository.save(nd);
     }
-
 
 }

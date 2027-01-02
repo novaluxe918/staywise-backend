@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.entities;
 
+import com.hoainhi.staywise.enums.NguoiHuy;
 import com.hoainhi.staywise.enums.TheLoaiNguoi;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import jakarta.persistence.*;
@@ -52,6 +53,10 @@ public class DatPhong {
 
     @Column(name = "ly_do_huy")
     private String lyDoHuy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nguoi_huy")
+    private NguoiHuy nguoiHuy;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "trangthai")

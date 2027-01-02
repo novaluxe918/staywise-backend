@@ -285,7 +285,7 @@ public class HomeStayServiceImpl implements HomeStayService {
 
             Page<NguoiDung> danhSachAdmin =
                     nguoiDungRepository.findByVaiTroIn(
-                            List.of(VaiTro.ADMIN, VaiTro.SUPER_ADMIN),
+                            List.of(VaiTro.ADMIN),
                             PageRequest.of(0, 100)
                     );
 

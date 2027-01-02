@@ -4,10 +4,13 @@ import com.hoainhi.staywise.dtos.GiaPhongDTO;
 import com.hoainhi.staywise.entities.DuDoanGia;
 import com.hoainhi.staywise.entities.GiaPhong;
 import com.hoainhi.staywise.entities.HomeStay;
+import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.entities.Phong;
 import com.hoainhi.staywise.enums.TrangThai;
 import com.hoainhi.staywise.reponsitories.DuDoanGiaRepository;
 import com.hoainhi.staywise.reponsitories.GiaPhongRepository;
+import com.hoainhi.staywise.reponsitories.HomeStayRepository;
+import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.services.AIService;
 import com.hoainhi.staywise.services.GiaPhongService;
@@ -23,7 +26,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -31,6 +38,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -54,8 +62,34 @@ public class GiaPhongServiceImpl implements GiaPhongService {
     @Autowired
     private DuDoanGiaRepository duDoanGiaRepository;
 
+    @Autowired
+    private HomeStayRepository homeStayRepository;
+
+    @Autowired
+    private NguoiDungRepository nguoiDungRepository;
+
+    private NguoiDung layOwnerHienTai() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập");
+        }
+        return nguoiDungRepository.findByEmail(auth.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Không tìm thấy người dùng"));
+    }
+
+    private void kiemTraQuyenHomeStay(HomeStay homeStay, NguoiDung owner) {
+        if (homeStay == null || homeStay.getNguoiDung() == null
+                || !Objects.equals(homeStay.getNguoiDung().getId(), owner.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Bạn không có quyền quản lý giá của HomeStay này"
+            );
+        }
+    }
+
     @Override
     public String saveGiaPhong(GiaPhongDTO giaPhongDTO) {
+        NguoiDung owner = layOwnerHienTai();
         boolean themMoi= giaPhongDTO.getId() == null;
 
         Set<ConstraintViolation<GiaPhongDTO>> violations =
@@ -78,13 +112,14 @@ public class GiaPhongServiceImpl implements GiaPhongService {
 
         }else {
             giaPhong = giaPhongRepository.findById(giaPhongDTO.getId()).orElseThrow(() ->
-                    new RuntimeException("Không tìm thấy giá phòng"));
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giá phòng"));
+            kiemTraQuyenHomeStay(giaPhong.getPhong().getHomeStay(), owner);
         }
         if (giaPhongDTO.getMaPhong() != null) {
             Phong phong = phongRepository.findById(giaPhongDTO.getMaPhong())
                     .orElseThrow(() ->
-                            new RuntimeException("Không tìm thấy phòng"));
-
+                            new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng"));
+            kiemTraQuyenHomeStay(phong.getHomeStay(), owner);
             giaPhong.setPhong(phong);
         }
 
@@ -133,6 +168,11 @@ public class GiaPhongServiceImpl implements GiaPhongService {
             throw new RuntimeException("Vui lòng chọn HomeStay!");
         }
 
+        NguoiDung owner = layOwnerHienTai();
+        HomeStay homeStay = homeStayRepository.findById(maHomeStay)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy HomeStay"));
+        kiemTraQuyenHomeStay(homeStay, owner);
+
         Page<GiaPhong> pageGiaPhong =
                 giaPhongRepository.findByPhong_HomeStay_IdAndPhong_TenPhongContainingIgnoreCaseAndTrangThaiNot(
                 maHomeStay,
@@ -157,13 +197,20 @@ public class GiaPhongServiceImpl implements GiaPhongService {
 
     @Override
     public void xoa(Long id) {
-        GiaPhong giaPhong = giaPhongRepository.findById(id).orElseThrow();
+        NguoiDung owner = layOwnerHienTai();
+        GiaPhong giaPhong = giaPhongRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy giá phòng"));
+        kiemTraQuyenHomeStay(giaPhong.getPhong().getHomeStay(), owner);
         giaPhong.setTrangThai(TrangThai.DA_XOA);
         giaPhongRepository.save(giaPhong);
     }
 
     @Override
     public List<GiaPhongDTO> getGiaPhongByMaPhong(Long maPhong) {
+        NguoiDung owner = layOwnerHienTai();
+        Phong phong = phongRepository.findById(maPhong)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng"));
+        kiemTraQuyenHomeStay(phong.getHomeStay(), owner);
         List<GiaPhong> danhSachGiaPhong = giaPhongRepository.findByPhong_IdOrderByNgayBatDauAsc(maPhong);
         return danhSachGiaPhong.stream().map(giaPhong -> {
             GiaPhongDTO dto = new GiaPhongDTO();
@@ -183,6 +230,7 @@ public class GiaPhongServiceImpl implements GiaPhongService {
     public String getDuLieuAI(GiaPhongDTO giaPhongDTO) {
         Phong phong = phongRepository.findById(giaPhongDTO.getMaPhong())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng với ID: " + giaPhongDTO.getMaPhong()));
+        kiemTraQuyenHomeStay(phong.getHomeStay(), layOwnerHienTai());
 
         String thongTinGiuong = (phong.getChiTietGiuongs() != null && !phong.getChiTietGiuongs().isEmpty())
                 ? phong.getChiTietGiuongs().stream()

@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class KhuyenMaiPhongController {
     @Autowired
     private KhuyenMaiPhongServiceImpl khuyenMaiPhongService;
 
+    @PreAuthorize("hasRole('OWNER')")
     @PostMapping("/save")
     public String saveKhuyenMai(@Valid @RequestBody KhuyenMaiPhongDTO khuyenMaiPhongDTO,
                                 @RequestParam Long maHomeStay){
@@ -31,6 +33,7 @@ public class KhuyenMaiPhongController {
 
     }
 
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     @GetMapping("/homestay/{maHomeStay}")
     public Page<KhuyenMaiPhongDTO> getKhuyenMaiByHomeStay(
             @PathVariable Long maHomeStay, @RequestParam(defaultValue = "0") int trang,
@@ -44,6 +47,7 @@ public class KhuyenMaiPhongController {
         );
     }
 
+    @PreAuthorize("hasRole('OWNER')")
     @DeleteMapping("/xoa/{id}")
     public ResponseEntity<?> xoaKhuyenMai(@PathVariable Long id){
         try{

@@ -44,10 +44,10 @@ public class ThongKeOwnerServiceImpl implements ThongKeOwnerService {
         }
 
 
-        BigDecimal doanhThuThucNhan = thanhToanRepository.tinhTongTienTheoTrangThai(
-                homeStayId, TrangThaiThanhToan.DA_THANH_TOAN, nam);
-        BigDecimal tienDaHoan = thanhToanRepository.tinhTongTienTheoTrangThai(
-                homeStayId, TrangThaiThanhToan.DA_HOAN_TIEN, nam);
+        BigDecimal doanhThuThucNhan = thanhToanRepository.tinhDoanhThuThucNhanTheoNam(
+                homeStayId, nam);
+        BigDecimal tienDaHoan = thanhToanRepository.tinhTongTienDaHoanTheoNam(
+                homeStayId, nam);
 
         List<Object[]> rawTrangThai = datPhongRepository.thongKeTrangThaiDon(homeStayId, nam);
         List<CoCauDonDTO> coCauDon = new ArrayList<>();
@@ -70,15 +70,15 @@ public class ThongKeOwnerServiceImpl implements ThongKeOwnerService {
         for (int i = 1; i <= 12; i++) {
             doanhThuThang.add(new DoanhThuThangDTO(i, BigDecimal.ZERO));
         }
-        for (Object[] row : thanhToanRepository.thongKeDoanhThuTheoThang(
-                homeStayId, TrangThaiThanhToan.DA_THANH_TOAN, nam)) {
+        for (Object[] row : thanhToanRepository.thongKeDoanhThuThucNhanTheoThang(
+                homeStayId, nam)) {
             int thang = ((Number) row[0]).intValue();
             BigDecimal tong = (BigDecimal) row[1];
             doanhThuThang.get(thang - 1).setDoanhThu(tong);
         }
 
-        List<TopPhongDTO> topPhong = thanhToanRepository.topPhongDoanhThu(
-                        homeStayId, TrangThaiThanhToan.DA_THANH_TOAN, nam)
+        List<TopPhongDTO> topPhong = thanhToanRepository.topPhongDoanhThuThucNhan(
+                        homeStayId, nam)
                 .stream()
                 .limit(5)
                 .map(row -> new TopPhongDTO(

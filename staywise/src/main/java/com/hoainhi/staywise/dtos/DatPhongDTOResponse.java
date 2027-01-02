@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.dtos;
 
+import com.hoainhi.staywise.enums.NguoiHuy;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiThanhToan;
 import lombok.AllArgsConstructor;
@@ -36,5 +37,14 @@ public class DatPhongDTOResponse {
     private TrangThaiThanhToan trangThaiThanhToan;
     private String sdtChuHomeStay;
     private boolean daDanhGia;
+
+    private NguoiHuy nguoiHuy;
+    private Integer phanTramHoan;
+    private BigDecimal soTienHoan;
+    private String nganHangHoan;
+    private String soTaiKhoanHoan;
+    private String tenChuTaiKhoanHoan;
+    private String maGiaoDichHoan;
+    private LocalDateTime ngayHoanTien;
 
 }

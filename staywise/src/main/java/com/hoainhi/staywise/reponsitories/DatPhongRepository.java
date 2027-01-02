@@ -20,7 +20,8 @@ import java.util.Optional;
 public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     @Query("""
     SELECT dp FROM DatPhong dp
-    WHERE (:maHomeStay IS NULL OR dp.phong.homeStay.id = :maHomeStay)
+    WHERE (:ownerId IS NULL OR dp.phong.homeStay.nguoiDung.id = :ownerId)
+      AND (:maHomeStay IS NULL OR dp.phong.homeStay.id = :maHomeStay)
       AND (:trangThai IS NULL OR dp.trangThaiDatPhong = :trangThai)
       AND (
           :tuKhoa IS NULL OR :tuKhoa = ''
@@ -31,6 +32,7 @@ public interface DatPhongRepository extends JpaRepository<DatPhong, Long> {
     ORDER BY dp.ngayDat DESC
 """)
     Page<DatPhong> showAllPhanTrang(
+            @Param("ownerId") Long ownerId,
             @Param("maHomeStay") Long maHomeStay,
             @Param("trangThai") TrangThaiDatPhong trangThai,
             @Param("tuKhoa") String tuKhoa,

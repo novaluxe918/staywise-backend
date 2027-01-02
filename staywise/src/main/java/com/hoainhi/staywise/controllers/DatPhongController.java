@@ -1,14 +1,16 @@
 package com.hoainhi.staywise.controllers;
 
-import com.hoainhi.staywise.dtos.DatPhongDTORequest;
-import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
+import com.hoainhi.staywise.dtos.*;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
-import com.hoainhi.staywise.services.serviceimpl.DatPhongServiceImpl;
+import com.hoainhi.staywise.enums.TrangThaiThanhToan;
+import com.hoainhi.staywise.services.DatPhongService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -19,8 +21,9 @@ import java.util.Map;
 @RequestMapping("/dat-phong")
 public class DatPhongController {
     @Autowired
-    private DatPhongServiceImpl datPhongService;
+    private DatPhongService datPhongService;
 
+    @PreAuthorize("hasRole('OWNER')")
     @GetMapping("/show-all")
     public ResponseEntity<Page<DatPhongDTOResponse>> showAll(
             @RequestParam(required = false) Long maHomeStay,
@@ -41,7 +44,7 @@ public class DatPhongController {
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (org.springframework.web.server.ResponseStatusException e) {
+        } catch (ResponseStatusException e) {
             return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -49,12 +52,14 @@ public class DatPhongController {
         }
     }
 
-
+    @PreAuthorize("hasRole('OWNER')")
     @PatchMapping("/xac-nhan/{maDatPhong}")
     public ResponseEntity<?> xacNhanDatPhong(@PathVariable Long maDatPhong) {
         try {
             DatPhongDTOResponse response = datPhongService.xacNhanDatPhong(maDatPhong);
             return ResponseEntity.ok(response);
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
         } catch (IllegalStateException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
@@ -63,6 +68,7 @@ public class DatPhongController {
         }
     }
 
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     @GetMapping("/homestay/{maHomeStay}")
     public ResponseEntity<List<DatPhongDTOResponse>> layDanhSachTheoHomeStay(
             @PathVariable Long maHomeStay,
@@ -79,54 +85,63 @@ public class DatPhongController {
         return ResponseEntity.ok(datPhongService.layLichSuDatPhong(maNguoiDung, trangThai));
     }
 
-    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/xac-nhan-thanh-toan/{maDatPhong}")
     public ResponseEntity<?> xacNhanThanhToan(@PathVariable Long maDatPhong) {
         datPhongService.xacNhanThanhToan(maDatPhong);
-        return ResponseEntity.ok(Map.of(
-                "message", "Xác nhận thanh toán thành công!"
-        ));
+        return ResponseEntity.ok(Map.of("message", "Xác nhận thanh toán thành công!"));
     }
 
+    @PreAuthorize("hasRole('OWNER')")
     @PutMapping("/hoan-tat/{id}")
     public ResponseEntity<?> hoanTatDatPhong(@PathVariable("id") Long maDatPhong) {
-        try {
-            return ResponseEntity.ok(datPhongService.hoanTatDatPhong(maDatPhong));
-        } catch (ResponseStatusException e) {
-            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Lỗi khi hoàn tất đơn đặt phòng: " + e.getMessage());
-        }
+        return ResponseEntity.ok(datPhongService.hoanTatDatPhong(maDatPhong));
     }
 
     @PutMapping("/huy/{id}")
     public ResponseEntity<?> huyDatPhong(
             @PathVariable("id") Long maDatPhong,
-            @RequestParam(required = false) String lyDoHuy
+            @RequestParam(required = false) String lyDoHuy,
+            @Valid @RequestBody(required = false) HuyDatPhongDTO dto,
+            Authentication authentication
     ) {
-        try {
-            return ResponseEntity.ok(datPhongService.huyDatPhong(maDatPhong, lyDoHuy));
-        } catch (ResponseStatusException e) {
-            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Lỗi khi hủy đơn đặt phòng: " + e.getMessage());
+        HuyDatPhongDTO payload = dto != null ? dto : new HuyDatPhongDTO();
+        if ((payload.getLyDoHuy() == null || payload.getLyDoHuy().isBlank()) && lyDoHuy != null) {
+            payload.setLyDoHuy(lyDoHuy);
         }
+        return ResponseEntity.ok(
+                datPhongService.huyDatPhong(maDatPhong, payload, authentication.getName())
+        );
     }
+
+    @PutMapping("/cap-nhat-tk-hoan-tien/{id}")
+    public ResponseEntity<?> capNhatTaiKhoanHoanTien(
+            @PathVariable("id") Long maDatPhong,
+            @Valid @RequestBody ThongTinHoanTienDTO dto,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                datPhongService.capNhatTaiKhoanHoanTien(maDatPhong, dto, authentication.getName())
+        );
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/xac-nhan-hoan-tien/{id}")
-    public ResponseEntity<?> xacNhanDaHoanTien(@PathVariable("id") Long maDatPhong) {
-        try {
-            return ResponseEntity.ok(datPhongService.xacNhanDaHoanTien(maDatPhong));
-        } catch (ResponseStatusException e) {
-            return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Lỗi khi xác nhận hoàn tiền: " + e.getMessage());
-        }
+    public ResponseEntity<?> xacNhanDaHoanTien(
+            @PathVariable("id") Long maDatPhong,
+            @Valid @RequestBody(required = false) XacNhanHoanTienDTO dto,
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                datPhongService.xacNhanDaHoanTien(maDatPhong, dto, authentication.getName())
+        );
     }
 
-
-
-
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/hoan-tien")
+    public ResponseEntity<List<YeuCauHoanTienResponse>> layDanhSachHoanTienAdmin(
+            @RequestParam(required = false) TrangThaiThanhToan trangThai
+    ) {
+        return ResponseEntity.ok(datPhongService.layDanhSachHoanTienAdmin(trangThai));
+    }
 }
