@@ -32,6 +32,8 @@ public interface ThanhToanRepository extends JpaRepository<ThanhToan, Long> {
 
     Optional<ThanhToan> findByDatPhongId(Long maDatPhong);
 
+    List<ThanhToan> findByOrderCode(Long orderCode);
+
 
     @Query("SELECT COALESCE(SUM(t.soTien), 0) FROM ThanhToan t " +
             "WHERE t.datPhong.phong.homeStay.id = :homeStayId " +

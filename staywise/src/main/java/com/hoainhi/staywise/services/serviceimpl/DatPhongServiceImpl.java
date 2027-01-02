@@ -10,6 +10,7 @@ import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
 import com.hoainhi.staywise.reponsitories.ThanhToanRepository;
 import com.hoainhi.staywise.services.DatPhongService;
+import com.hoainhi.staywise.services.PayOSService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -38,6 +39,9 @@ public class DatPhongServiceImpl implements DatPhongService {
 
     @Autowired
     private ThanhToanRepository thanhToanRepository;
+
+    @Autowired
+    private PayOSService payOSService;
 
 
     private DatPhongDTOResponse mapToResponse(DatPhong dp) {
@@ -264,14 +268,21 @@ public class DatPhongServiceImpl implements DatPhongService {
         );
 
         if (datPhong.getThanhToans() != null && !datPhong.getThanhToans().isEmpty()) {
+            java.util.Set<Long> orderCodesToCancel = new java.util.HashSet<>();
             for (ThanhToan tt : datPhong.getThanhToans()) {
                 if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN) {
                     tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HUY);
+                    if (tt.getOrderCode() != null) {
+                        orderCodesToCancel.add(tt.getOrderCode());
+                    }
                 } else if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN && coHoanTien) {
                     tt.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_HOAN_TIEN);
                 }
             }
             thanhToanRepository.saveAll(datPhong.getThanhToans());
+            for (Long orderCode : orderCodesToCancel) {
+                payOSService.huyLinkThanhToan(orderCode, datPhong.getLyDoHuy());
+            }
         }
 
         return mapToResponse(datPhongRepository.save(datPhong));

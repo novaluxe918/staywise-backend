@@ -78,6 +78,7 @@ public class DatPhongController {
         return ResponseEntity.ok(datPhongService.layLichSuDatPhong(maNguoiDung, trangThai));
     }
 
+    @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
     @PutMapping("/xac-nhan-thanh-toan/{maDatPhong}")
     public ResponseEntity<?> xacNhanThanhToan(@PathVariable Long maDatPhong) {
         datPhongService.xacNhanThanhToan(maDatPhong);

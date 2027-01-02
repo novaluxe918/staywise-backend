@@ -38,4 +38,28 @@ public class ThanhToan {
     @Column(name = "trangthai")
     private TrangThaiThanhToan trangThaiThanhToan;
 
+    @Column(name = "order_code")
+    private Long orderCode;
+
+    @Column(name = "payment_link_id")
+    private String paymentLinkId;
+
+    @Column(name = "checkout_url", length = 500)
+    private String checkoutUrl;
+
+    @Column(name = "qr_code", columnDefinition = "TEXT")
+    private String qrCode;
+
+    @Column(name = "bank_bin")
+    private String bankBin;
+
+    @Column(name = "account_number")
+    private String accountNumber;
+
+    @Column(name = "account_name")
+    private String accountName;
+
+    @Column(name = "noi_dung_chuyen_khoan")
+    private String noiDungChuyenKhoan;
+
 }
