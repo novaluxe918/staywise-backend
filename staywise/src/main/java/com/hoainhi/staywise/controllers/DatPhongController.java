@@ -4,6 +4,7 @@ import com.hoainhi.staywise.dtos.DatPhongDTORequest;
 import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.services.serviceimpl.DatPhongServiceImpl;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,7 @@ public class DatPhongController {
     }
 
     @PostMapping("/save")
-    public ResponseEntity<?> taoDatPhong(@RequestBody DatPhongDTORequest request) {
+    public ResponseEntity<?> taoDatPhong(@Valid @RequestBody DatPhongDTORequest request) {
         try {
             DatPhongDTOResponse response = datPhongService.taoDatPhong(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);

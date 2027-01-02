@@ -35,5 +35,6 @@ public class DatPhongDTOResponse {
 
     private TrangThaiThanhToan trangThaiThanhToan;
     private String sdtChuHomeStay;
+    private boolean daDanhGia;
 
 }

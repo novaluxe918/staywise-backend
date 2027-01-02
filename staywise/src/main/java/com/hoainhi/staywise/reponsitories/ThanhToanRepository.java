@@ -2,7 +2,9 @@ package com.hoainhi.staywise.reponsitories;
 
 import com.hoainhi.staywise.entities.ThanhToan;
 import com.hoainhi.staywise.enums.TrangThaiThanhToan;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -32,7 +34,15 @@ public interface ThanhToanRepository extends JpaRepository<ThanhToan, Long> {
 
     Optional<ThanhToan> findByDatPhongId(Long maDatPhong);
 
-    List<ThanhToan> findByOrderCode(Long orderCode);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT tt FROM ThanhToan tt WHERE tt.datPhong.id = :maDatPhong")
+    Optional<ThanhToan> findByDatPhongIdForUpdate(@Param("maDatPhong") Long maDatPhong);
+
+    List<ThanhToan> findByMaDonPayOS(Long maDonPayOS);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT tt FROM ThanhToan tt WHERE tt.maDonPayOS = :maDonPayOS ORDER BY tt.id ASC")
+    List<ThanhToan> findByMaDonPayOSForUpdate(@Param("maDonPayOS") Long maDonPayOS);
 
 
     @Query("SELECT COALESCE(SUM(t.soTien), 0) FROM ThanhToan t " +

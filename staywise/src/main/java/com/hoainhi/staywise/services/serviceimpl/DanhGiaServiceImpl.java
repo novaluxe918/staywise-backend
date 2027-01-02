@@ -1,122 +1,133 @@
 package com.hoainhi.staywise.services.serviceimpl;
 
 import com.hoainhi.staywise.dtos.DanhGiaDTO;
+import com.hoainhi.staywise.dtos.DanhGiaResponse;
+import com.hoainhi.staywise.dtos.DanhGiaThongKeResponse;
 import com.hoainhi.staywise.entities.DanhGia;
+import com.hoainhi.staywise.entities.DatPhong;
 import com.hoainhi.staywise.entities.HomeStay;
 import com.hoainhi.staywise.entities.NguoiDung;
 import com.hoainhi.staywise.enums.TrangThaiDanhGia;
+import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.helpers.DanhGiaHelper;
 import com.hoainhi.staywise.reponsitories.DanhGiaRepository;
+import com.hoainhi.staywise.reponsitories.DatPhongRepository;
 import com.hoainhi.staywise.reponsitories.HomeStayRepository;
 import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
-import com.hoainhi.staywise.dtos.DanhGiaResponse;
-import com.hoainhi.staywise.dtos.DanhGiaThongKeResponse;
 import com.hoainhi.staywise.services.DanhGiaService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
-
+import java.util.Objects;
 
 @Service
+@RequiredArgsConstructor
 public class DanhGiaServiceImpl implements DanhGiaService {
-    @Autowired
-    private DanhGiaRepository danhGiaRepository;
 
-    @Autowired
-    private HomeStayRepository homeStayRepository;
-
-    @Autowired
-    private NguoiDungRepository nguoiDungRepository;
+    private final DanhGiaRepository danhGiaRepository;
+    private final DatPhongRepository datPhongRepository;
+    private final HomeStayRepository homeStayRepository;
+    private final NguoiDungRepository nguoiDungRepository;
 
     @Override
-    public DanhGiaResponse themDanhGia(Long maHomeStay, DanhGiaDTO dto, String email) {
-        NguoiDung nguoiDung = nguoiDungRepository.findByEmail(email).orElseThrow(() ->
-                new RuntimeException("Không tìm thấy người dùng"));
+    @Transactional
+    public DanhGiaResponse themDanhGiaTheoDatPhong(
+            Long maDatPhong,
+            DanhGiaDTO dto,
+            String email
+    ) {
+        NguoiDung nguoiDung = nguoiDungRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Không tìm thấy người dùng"
+                ));
 
-        HomeStay homeStay = homeStayRepository.findById(maHomeStay)  .orElseThrow(() ->
-                new RuntimeException("Không tìm thấy HomeStay"));
+        DatPhong datPhong = datPhongRepository.findById(maDatPhong)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đơn đặt phòng"
+                ));
+
+        if (!Objects.equals(datPhong.getNguoiDung().getId(), nguoiDung.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Bạn không có quyền đánh giá đơn đặt phòng này"
+            );
+        }
+
+        if (datPhong.getTrangThaiDatPhong() != TrangThaiDatPhong.HOAN_TAT) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Chỉ có thể đánh giá đơn đặt phòng đã hoàn tất"
+            );
+        }
+
+        if (danhGiaRepository.existsByDatPhong_Id(maDatPhong)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Đơn đặt phòng này đã được đánh giá"
+            );
+        }
+
+        HomeStay homeStay = datPhong.getPhong().getHomeStay();
 
         DanhGia danhGia = new DanhGia();
-
         danhGia.setNguoiDung(nguoiDung);
         danhGia.setHomeStay(homeStay);
+        danhGia.setDatPhong(datPhong);
         danhGia.setSoSao(dto.getSoSao());
-        danhGia.setNoiDung(dto.getNoiDung());
+        danhGia.setNoiDung(dto.getNoiDung().trim());
         danhGia.setNgayDanhGia(LocalDateTime.now());
-
-
-        danhGia.setTrangThaiDanhGia(
-                TrangThaiDanhGia.HIEN_THI
-        );
+        danhGia.setTrangThaiDanhGia(TrangThaiDanhGia.HIEN_THI);
 
         DanhGia saved = danhGiaRepository.save(danhGia);
-
         return DanhGiaHelper.toDTO(saved);
     }
 
     @Override
-    public DanhGiaResponse phanHoiDanhGia(Long maDanhGia, String phanHoi, String email) {
-        NguoiDung chuHomeStay = nguoiDungRepository
-                .findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy người dùng")
-                );
-
-        DanhGia danhGia = danhGiaRepository
-                .findById(maDanhGia)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy đánh giá")
-                );
-        homeStayRepository.findByIdAndNguoiDung_Id(
-                danhGia.getHomeStay().getId(),
-                chuHomeStay.getId()
-        ).orElseThrow(() ->
-                new RuntimeException(
-                        "Bạn không có quyền phản hồi đánh giá này"
-                )
-        );
-
-        danhGia.setPhanHoi(phanHoi.trim());
-        danhGia.setNgayPhanHoi(LocalDateTime.now());
-
-        DanhGia saved = danhGiaRepository.save(danhGia);
-
-        return DanhGiaHelper.toDTO(saved);
-    }
-
-    @Override
+    @Transactional(readOnly = true)
     public List<DanhGiaResponse> layDanhSachDanhGia(Long maHomeStay) {
-        List<DanhGia> danhSach = danhGiaRepository.findByHomeStay_IdAndTrangThaiDanhGiaOrderByNgayDanhGiaDesc(maHomeStay, TrangThaiDanhGia.HIEN_THI);
-
-        return danhSach.stream().map(DanhGiaHelper::toDTO).toList();
-    }
-
-    @Override
-    public List<DanhGiaResponse> layDanhGiaTheoHomeStay(Long maHomeStay, String email) {
-        NguoiDung chuHomeStay = nguoiDungRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
-        HomeStay homeStay = homeStayRepository
-                .findByIdAndNguoiDung_Id(
+        return danhGiaRepository
+                .findByHomeStay_IdAndTrangThaiDanhGiaOrderByNgayDanhGiaDesc(
                         maHomeStay,
-                        chuHomeStay.getId()
+                        TrangThaiDanhGia.HIEN_THI
                 )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Bạn không có quyền xem đánh giá HomeStay này"
-                        )
-                );
-
-        List<DanhGia> danhSach = danhGiaRepository.findByHomeStay_IdAndTrangThaiDanhGiaOrderByNgayDanhGiaDesc(homeStay.getId(), TrangThaiDanhGia.HIEN_THI);
-
-        return danhSach.stream().map(DanhGiaHelper::toDTO)
+                .stream()
+                .map(DanhGiaHelper::toDTO)
                 .toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<DanhGiaResponse> layDanhGiaTheoHomeStay(Long maHomeStay, String email) {
+        NguoiDung chuHomeStay = nguoiDungRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Không tìm thấy người dùng"
+                ));
+
+        HomeStay homeStay = homeStayRepository
+                .findByIdAndNguoiDung_Id(maHomeStay, chuHomeStay.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Bạn không có quyền xem đánh giá HomeStay này"
+                ));
+
+        return danhGiaRepository
+                .findByHomeStay_IdAndTrangThaiDanhGiaOrderByNgayDanhGiaDesc(
+                        homeStay.getId(),
+                        TrangThaiDanhGia.HIEN_THI
+                )
+                .stream()
+                .map(DanhGiaHelper::toDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Double tinhDiemTrungBinh(Long maHomeStay) {
-        List<DanhGia> danhSach =
-                danhGiaRepository.findByHomeStay_Id(maHomeStay);
+        List<DanhGia> danhSach = danhGiaRepository.findByHomeStay_IdAndTrangThaiDanhGia(
+                maHomeStay,
+                TrangThaiDanhGia.HIEN_THI
+        );
 
         if (danhSach.isEmpty()) {
             return 0.0;
@@ -129,65 +140,51 @@ public class DanhGiaServiceImpl implements DanhGiaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long demSoDanhGia(Long maHomeStay) {
-        return danhGiaRepository.countByHomeStay_Id(maHomeStay);
+        return danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGia(
+                maHomeStay,
+                TrangThaiDanhGia.HIEN_THI
+        );
     }
 
-
     @Override
-    public DanhGiaThongKeResponse thongKeDanhGia(
-            Long maHomeStay,
-            String email
-    ) {
-        NguoiDung chuHomeStay = nguoiDungRepository
-                .findByEmail(email)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy người dùng"));
+    @Transactional(readOnly = true)
+    public DanhGiaThongKeResponse thongKeDanhGia(Long maHomeStay, String email) {
+        NguoiDung chuHomeStay = nguoiDungRepository.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Không tìm thấy người dùng"
+                ));
 
         HomeStay homeStay = homeStayRepository
-                .findByIdAndNguoiDung_Id(
-                        maHomeStay,
-                        chuHomeStay.getId()
-                )
-                .orElseThrow(() ->
-                        new RuntimeException("Bạn không có quyền xem thống kê này"));
+                .findByIdAndNguoiDung_Id(maHomeStay, chuHomeStay.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Bạn không có quyền xem thống kê này"
+                ));
 
         Long id = homeStay.getId();
+        TrangThaiDanhGia tt = TrangThaiDanhGia.HIEN_THI;
 
-        long tong = danhGiaRepository.countByHomeStay_Id(id);
-
+        long tong = danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGia(id, tt);
         double trungBinh = tinhDiemTrungBinh(id);
 
-        long sao5 = danhGiaRepository.countByHomeStay_IdAndSoSao(id, 5);
-        long sao4 = danhGiaRepository.countByHomeStay_IdAndSoSao(id, 4);
-        long sao3 = danhGiaRepository.countByHomeStay_IdAndSoSao(id, 3);
-        long sao2 = danhGiaRepository.countByHomeStay_IdAndSoSao(id, 2);
-        long sao1 = danhGiaRepository.countByHomeStay_IdAndSoSao(id, 1);
-
-        long daPhanHoi =
-                danhGiaRepository.countByHomeStay_IdAndPhanHoiIsNotNull(id);
-
-        long chuaPhanHoi = tong - daPhanHoi;
-
-        // 6. Trả kết quả
         return DanhGiaThongKeResponse.builder()
                 .tongDanhGia(tong)
                 .diemTrungBinh(Math.round(trungBinh * 10.0) / 10.0)
-                .soDanhGia5Sao(sao5)
-                .soDanhGia4Sao(sao4)
-                .soDanhGia3Sao(sao3)
-                .soDanhGia2Sao(sao2)
-                .soDanhGia1Sao(sao1)
-                .daPhanHoi(daPhanHoi)
-                .chuaPhanHoi(chuaPhanHoi)
+                .soDanhGia5Sao(danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGiaAndSoSao(id, tt, 5))
+                .soDanhGia4Sao(danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGiaAndSoSao(id, tt, 4))
+                .soDanhGia3Sao(danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGiaAndSoSao(id, tt, 3))
+                .soDanhGia2Sao(danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGiaAndSoSao(id, tt, 2))
+                .soDanhGia1Sao(danhGiaRepository.countByHomeStay_IdAndTrangThaiDanhGiaAndSoSao(id, tt, 1))
                 .build();
     }
 
     @Override
-    public List<DanhGiaResponse> layTatCaDanhGia() {
-
-        List<DanhGia> danhSach =
-                danhGiaRepository.findAllByOrderByNgayDanhGiaDesc();
+    @Transactional(readOnly = true)
+    public List<DanhGiaResponse> layTatCaDanhGia(TrangThaiDanhGia trangThai) {
+        List<DanhGia> danhSach = (trangThai != null)
+                ? danhGiaRepository.findByTrangThaiDanhGiaOrderByNgayDanhGiaDesc(trangThai)
+                : danhGiaRepository.findAllByOrderByNgayDanhGiaDesc();
 
         return danhSach.stream()
                 .map(DanhGiaHelper::toDTO)
@@ -195,39 +192,38 @@ public class DanhGiaServiceImpl implements DanhGiaService {
     }
 
     @Override
+    @Transactional
     public DanhGiaResponse anDanhGia(Long maDanhGia) {
-
         DanhGia danhGia = danhGiaRepository.findById(maDanhGia)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy đánh giá"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá"
+                ));
 
         if (danhGia.getTrangThaiDanhGia() == TrangThaiDanhGia.DA_XOA) {
-            throw new RuntimeException("Đánh giá đã bị xóa, không thể ẩn");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Đánh giá đã bị xóa, không thể ẩn"
+            );
         }
 
         danhGia.setTrangThaiDanhGia(TrangThaiDanhGia.AN);
-
-        DanhGia saved = danhGiaRepository.save(danhGia);
-
-        return DanhGiaHelper.toDTO(saved);
+        return DanhGiaHelper.toDTO(danhGiaRepository.save(danhGia));
     }
 
     @Override
+    @Transactional
     public DanhGiaResponse hienThiDanhGia(Long maDanhGia) {
-
         DanhGia danhGia = danhGiaRepository.findById(maDanhGia)
-                .orElseThrow(() ->
-                        new RuntimeException("Không tìm thấy đánh giá"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá"
+                ));
 
         if (danhGia.getTrangThaiDanhGia() == TrangThaiDanhGia.DA_XOA) {
-            throw new RuntimeException("Đánh giá đã bị xóa, không thể hiển thị lại");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Đánh giá đã bị xóa, không thể hiển thị lại"
+            );
         }
 
         danhGia.setTrangThaiDanhGia(TrangThaiDanhGia.HIEN_THI);
-
-        DanhGia saved = danhGiaRepository.save(danhGia);
-
-        return DanhGiaHelper.toDTO(saved);
+        return DanhGiaHelper.toDTO(danhGiaRepository.save(danhGia));
     }
-
 }

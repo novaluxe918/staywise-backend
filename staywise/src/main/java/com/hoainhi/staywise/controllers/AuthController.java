@@ -42,7 +42,7 @@ public class AuthController {
 
     @PostMapping("/dangNhap")
     public ResponseEntity<?> dangNhap(
-            @RequestBody DangNhapDTO dangNhapDTO,
+            @Valid @RequestBody DangNhapDTO dangNhapDTO,
             HttpServletRequest request
     ) throws Exception {
         // 1. Hủy session cũ nếu còn sót lại trên server
@@ -69,6 +69,8 @@ public class AuthController {
         userInfo.put("vaiTro", response.vaiTro());
         userInfo.put("hoTen", response.hoTen() != null ? response.hoTen() : "");
         userInfo.put("anhDaiDien", response.anhDaiDien());
+        userInfo.put("trangThaiXacMinh", response.trangThaiXacMinh());
+        userInfo.put("lyDoTuChoiXacMinh", response.lyDoTuChoiXacMinh());
 
         String userJson = URLEncoder.encode(objectMapper.writeValueAsString(userInfo), StandardCharsets.UTF_8);
 

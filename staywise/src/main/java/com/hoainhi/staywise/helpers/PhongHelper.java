@@ -14,6 +14,7 @@ import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -193,8 +194,8 @@ public class PhongHelper {
 
     public void validatePhongDTO(PhongDTO dto, boolean themMoi) {
         Set<ConstraintViolation<PhongDTO>> violations = themMoi
-                ? validator.validate(dto, ThemMoi.class)
-                : validator.validate(dto, CapNhat.class);
+                ? validator.validate(dto, Default.class, ThemMoi.class)
+                : validator.validate(dto, Default.class, CapNhat.class);
 
         if (!violations.isEmpty()) {
             String message = violations.stream()

@@ -9,6 +9,7 @@ import com.hoainhi.staywise.services.serviceimpl.HomeStayServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.KhuyenMaiPhongServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.NguoiDungServiceImpl;
 import com.hoainhi.staywise.services.serviceimpl.ThongKeAdminServiceImpl;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -104,7 +105,7 @@ public class AdminController {
     @PutMapping("/capNhatTrangThaiXacMinh/{maNguoiDung}")
     public ResponseEntity<String> capNhatTrangThaiXacMinh(
             @PathVariable Long maNguoiDung,
-            @RequestBody CapNhatTrangThaiXacMinhDTO dto) {
+            @Valid @RequestBody CapNhatTrangThaiXacMinhDTO dto) {
 
         nguoiDungService.capNhatTrangThaiXacMinh(maNguoiDung, dto);
 

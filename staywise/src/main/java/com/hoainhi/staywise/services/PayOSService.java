@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 import javax.crypto.Mac;
@@ -71,12 +72,18 @@ public class PayOSService {
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, buildHeaders());
         String url = payOSConfig.getBaseUrl() + "/v2/payment-requests";
 
-        ResponseEntity<Map<String, Object>> response = restTemplate.exchange(
-                url,
-                HttpMethod.POST,
-                entity,
-                new ParameterizedTypeReference<>() {}
-        );
+        ResponseEntity<Map<String, Object>> response;
+        try {
+            response = restTemplate.exchange(
+                    url,
+                    HttpMethod.POST,
+                    entity,
+                    new ParameterizedTypeReference<>() {}
+            );
+        } catch (RestClientResponseException e) {
+            log.error("payOS create link HTTP error: status={}, body={}", e.getStatusCode(), e.getResponseBodyAsString());
+            throw new IllegalStateException("payOS từ chối tạo link thanh toán (" + e.getStatusCode().value() + "): " + e.getResponseBodyAsString(), e);
+        }
 
         Map<String, Object> resBody = response.getBody();
         if (resBody == null) {
@@ -186,8 +193,8 @@ public class PayOSService {
             return null;
         }
         long roundedAmount = amount != null ? amount.longValue() : 0L;
-        String encodedInfo = URLEncoder.encode(description != null ? description : "", StandardCharsets.UTF_8);
-        String encodedName = URLEncoder.encode(accountName != null ? accountName : "", StandardCharsets.UTF_8);
+        String encodedInfo = URLEncoder.encode(description != null ? description : "", StandardCharsets.UTF_8).replace("+", "%20");
+        String encodedName = URLEncoder.encode(accountName != null ? accountName : "", StandardCharsets.UTF_8).replace("+", "%20");
         return String.format(
                 "https://img.vietqr.io/image/%s-%s-compact2.png?amount=%d&addInfo=%s&accountName=%s",
                 bankBin.trim(), accountNumber.trim(), roundedAmount, encodedInfo, encodedName

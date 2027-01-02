@@ -38,26 +38,26 @@ public class ThanhToan {
     @Column(name = "trangthai")
     private TrangThaiThanhToan trangThaiThanhToan;
 
-    @Column(name = "order_code")
-    private Long orderCode;
+    @Column(name = "ma_don_payos")
+    private Long maDonPayOS;
 
-    @Column(name = "payment_link_id")
-    private String paymentLinkId;
+    @Column(name = "ma_link_thanh_toan")
+    private String maLinkThanhToan;
 
-    @Column(name = "checkout_url", length = 500)
-    private String checkoutUrl;
+    @Column(name = "duong_dan_thanh_toan", length = 500)
+    private String duongDanThanhToan;
 
-    @Column(name = "qr_code", columnDefinition = "TEXT")
-    private String qrCode;
+    @Column(name = "ma_qr", columnDefinition = "TEXT")
+    private String maQr;
 
-    @Column(name = "bank_bin")
-    private String bankBin;
+    @Column(name = "ma_ngan_hang")
+    private String maNganHang;
 
-    @Column(name = "account_number")
-    private String accountNumber;
+    @Column(name = "so_tai_khoan")
+    private String soTaiKhoan;
 
-    @Column(name = "account_name")
-    private String accountName;
+    @Column(name = "ten_chu_tai_khoan")
+    private String tenChuTaiKhoan;
 
     @Column(name = "noi_dung_chuyen_khoan")
     private String noiDungChuyenKhoan;

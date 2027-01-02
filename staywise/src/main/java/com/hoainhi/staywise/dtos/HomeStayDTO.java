@@ -6,6 +6,7 @@ import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -22,6 +23,7 @@ public class HomeStayDTO {
             message = "Tên HomeStay không được để trống",
             groups = ThemMoi.class
     )
+    @Size(min = 3, max = 100, message = "Tên HomeStay phải từ 3 đến 100 ký tự")
     private String tenHomeStay;
 
     private String tenChuHomeStay;
@@ -47,6 +49,7 @@ public class HomeStayDTO {
 
     @NotBlank(message = "Email không được để trống", groups = ThemMoi.class)
     @Email(message = "Email không đúng định dạng")
+    @Size(max = 100, message = "Email tối đa 100 ký tự")
     private String email;
 
     private TheLoaiHomeStay theLoaiHomeStay;

@@ -3,42 +3,28 @@ package com.hoainhi.staywise.services;
 import com.hoainhi.staywise.dtos.DanhGiaDTO;
 import com.hoainhi.staywise.dtos.DanhGiaResponse;
 import com.hoainhi.staywise.dtos.DanhGiaThongKeResponse;
+import com.hoainhi.staywise.enums.TrangThaiDanhGia;
 
 import java.util.List;
 
 public interface DanhGiaService {
-    DanhGiaResponse themDanhGia(
-            Long maHomeStay,
+    DanhGiaResponse themDanhGiaTheoDatPhong(
+            Long maDatPhong,
             DanhGiaDTO dto,
             String email
     );
 
-    DanhGiaResponse phanHoiDanhGia(
-            Long maDanhGia,
-            String phanHoi,
-            String email
-    );
+    List<DanhGiaResponse> layDanhSachDanhGia(Long maHomeStay);
 
-
-    List<DanhGiaResponse> layDanhSachDanhGia(
-            Long maHomeStay
-    );
-    List<DanhGiaResponse> layDanhGiaTheoHomeStay(
-            Long maHomeStay,
-            String email
-    );
+    List<DanhGiaResponse> layDanhGiaTheoHomeStay(Long maHomeStay, String email);
 
     Double tinhDiemTrungBinh(Long maHomeStay);
 
     Long demSoDanhGia(Long maHomeStay);
 
-    DanhGiaThongKeResponse thongKeDanhGia(
-            Long maHomeStay,
-            String email
-    );
+    DanhGiaThongKeResponse thongKeDanhGia(Long maHomeStay, String email);
 
-    List<DanhGiaResponse> layTatCaDanhGia();
-
+    List<DanhGiaResponse> layTatCaDanhGia(TrangThaiDanhGia trangThai);
 
     DanhGiaResponse anDanhGia(Long maDanhGia);
 

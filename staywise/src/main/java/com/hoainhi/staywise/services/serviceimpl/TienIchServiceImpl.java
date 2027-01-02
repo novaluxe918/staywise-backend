@@ -12,6 +12,7 @@ import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -65,8 +66,8 @@ public class TienIchServiceImpl implements TienIchService {
 
         Set<ConstraintViolation<TienIchDTO>> violations =
                 themMoi
-                        ? validator.validate(tienIchDTO, ThemMoi.class)
-                        : validator.validate(tienIchDTO, CapNhat.class);
+                        ? validator.validate(tienIchDTO, Default.class, ThemMoi.class)
+                        : validator.validate(tienIchDTO, Default.class, CapNhat.class);
 
         if (!violations.isEmpty()) {
             String message = violations.stream()

@@ -97,11 +97,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/phong/xoa/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.GET, "/dat-phong/show-all").hasRole("OWNER")
                         .requestMatchers("/gia-phong/**").hasRole("OWNER")
-                        .requestMatchers(
-                                "/danh-gia/chu-home-stay/**",
-                                "/danh-gia/*/phan-hoi"
-                        ).hasRole("OWNER")
-
+                        .requestMatchers("/danh-gia/chu-home-stay/**").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.GET, "/danh-gia").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/danh-gia/an/**", "/danh-gia/hien-thi/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/danh-gia/dat-phong/**").authenticated()
 
                         .requestMatchers("/dat-phong/**").authenticated()
 
@@ -110,7 +109,7 @@ public class SecurityConfig {
                                 "/homestay/**",
                                 "/phong/**",
                                 "/khuyen-mai/homestay-uu-dai/**",
-                                "/danh-gia/**"
+                                "/danh-gia/homestay/**"
                         ).permitAll()
 
                         .requestMatchers(

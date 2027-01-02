@@ -5,6 +5,7 @@ import com.hoainhi.staywise.dtos.DatPhongDTOResponse;
 import com.hoainhi.staywise.entities.*;
 import com.hoainhi.staywise.enums.TrangThaiDatPhong;
 import com.hoainhi.staywise.enums.TrangThaiThanhToan;
+import com.hoainhi.staywise.reponsitories.DanhGiaRepository;
 import com.hoainhi.staywise.reponsitories.DatPhongRepository;
 import com.hoainhi.staywise.reponsitories.NguoiDungRepository;
 import com.hoainhi.staywise.reponsitories.PhongRepository;
@@ -41,6 +42,9 @@ public class DatPhongServiceImpl implements DatPhongService {
     private ThanhToanRepository thanhToanRepository;
 
     @Autowired
+    private DanhGiaRepository danhGiaRepository;
+
+    @Autowired
     private PayOSService payOSService;
 
 
@@ -72,6 +76,7 @@ public class DatPhongServiceImpl implements DatPhongService {
                 .hanXacNhan(dp.getHanXacNhan())
                 .lyDoHuy(dp.getLyDoHuy())
                 .trangThaiThanhToan(layTrangThaiThanhToan(dp))
+                .daDanhGia(danhGiaRepository.existsByDatPhong_Id(dp.getId()))
                 .build();
     }
 
@@ -272,20 +277,44 @@ public class DatPhongServiceImpl implements DatPhongService {
             for (ThanhToan tt : datPhong.getThanhToans()) {
                 if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN) {
                     tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_HUY);
-                    if (tt.getOrderCode() != null) {
-                        orderCodesToCancel.add(tt.getOrderCode());
+                    if (tt.getMaDonPayOS() != null) {
+                        orderCodesToCancel.add(tt.getMaDonPayOS());
+                        xoaThongTinLinkPayOS(tt);
                     }
                 } else if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN && coHoanTien) {
                     tt.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_HOAN_TIEN);
                 }
             }
             thanhToanRepository.saveAll(datPhong.getThanhToans());
+
             for (Long orderCode : orderCodesToCancel) {
+                // Nếu các phòng khác trong cùng nhóm đặt vẫn chưa thanh toán thì reset link cũ
+                // để lần thanh toán tiếp theo tạo link mới đúng tổng tiền còn lại.
+                List<ThanhToan> siblings = thanhToanRepository.findByMaDonPayOS(orderCode);
+                if (!siblings.isEmpty()) {
+                    for (ThanhToan sibling : siblings) {
+                        if (sibling.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN) {
+                            xoaThongTinLinkPayOS(sibling);
+                        }
+                    }
+                    thanhToanRepository.saveAll(siblings);
+                }
                 payOSService.huyLinkThanhToan(orderCode, datPhong.getLyDoHuy());
             }
         }
 
         return mapToResponse(datPhongRepository.save(datPhong));
+    }
+
+    private void xoaThongTinLinkPayOS(ThanhToan tt) {
+        tt.setMaDonPayOS(null);
+        tt.setMaLinkThanhToan(null);
+        tt.setDuongDanThanhToan(null);
+        tt.setMaQr(null);
+        tt.setMaNganHang(null);
+        tt.setSoTaiKhoan(null);
+        tt.setTenChuTaiKhoan(null);
+        tt.setNoiDungChuyenKhoan(null);
     }
 
     @Override

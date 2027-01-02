@@ -98,14 +98,32 @@ public class AuthServiceImpl implements AuthService {
         }
         String token = jwtService.taoToken(nguoiDung.getEmail());
 
-      return new DangNhapResponse(
-              token,
-              nguoiDung.getId(),
-              nguoiDung.getEmail(),
-              nguoiDung.getVaiTro().name(),
-              nguoiDung.getHoTen(),
-              nguoiDung.getAnhDaiDien()
-      );
+        String trangThaiXacMinh = null;
+        String lyDoTuChoiXacMinh = null;
+
+        if (nguoiDung.getVaiTro() == VaiTro.OWNER) {
+            HoSoChuHomeStay hoSo = hoSoChuHomeStayRepository
+                    .findByNguoiDung_Id(nguoiDung.getId())
+                    .orElse(null);
+
+            if (hoSo != null && hoSo.getTrangThaiXacMinh() != null) {
+                trangThaiXacMinh = hoSo.getTrangThaiXacMinh().name();
+                lyDoTuChoiXacMinh = hoSo.getLyDoTuChoiXacMinh();
+            } else {
+                trangThaiXacMinh = TrangThaiXacMinh.CHUA_XAC_MINH.name();
+            }
+        }
+
+        return new DangNhapResponse(
+                token,
+                nguoiDung.getId(),
+                nguoiDung.getEmail(),
+                nguoiDung.getVaiTro().name(),
+                nguoiDung.getHoTen(),
+                nguoiDung.getAnhDaiDien(),
+                trangThaiXacMinh,
+                lyDoTuChoiXacMinh
+        );
     }
 
 

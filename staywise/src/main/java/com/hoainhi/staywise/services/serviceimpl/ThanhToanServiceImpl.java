@@ -25,11 +25,14 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ThanhToanServiceImpl implements ThanhToanService {
+
+    private static final AtomicLong LAST_ORDER_CODE = new AtomicLong(0);
 
     private final ThanhToanRepository thanhToanRepository;
     private final DatPhongRepository datPhongRepository;
@@ -110,7 +113,7 @@ public class ThanhToanServiceImpl implements ThanhToanService {
                 );
             }
 
-            ThanhToan tt = thanhToanRepository.findByDatPhongId(maDatPhong)
+            ThanhToan tt = thanhToanRepository.findByDatPhongIdForUpdate(maDatPhong)
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Không tìm thấy thông tin thanh toán cho đơn #" + maDatPhong
                     ));
@@ -146,15 +149,35 @@ public class ThanhToanServiceImpl implements ThanhToanService {
             }
         }
 
-        // Tái sử dụng link payOS đã tạo nếu cùng nhóm đơn và chưa hết hạn
-        Long existingOrderCode = danhSachThanhToan.get(0).getOrderCode();
+        // Tái sử dụng link payOS đã tạo nếu cùng nhóm đơn, chưa hết hạn và payOS vẫn đang PENDING
+        Long existingOrderCode = danhSachThanhToan.get(0).getMaDonPayOS();
         boolean cungOrderCode = existingOrderCode != null && danhSachThanhToan.stream()
-                .allMatch(tt -> existingOrderCode.equals(tt.getOrderCode())
-                        && tt.getCheckoutUrl() != null && !tt.getCheckoutUrl().isBlank());
+                .allMatch(tt -> existingOrderCode.equals(tt.getMaDonPayOS())
+                        && tt.getDuongDanThanhToan() != null && !tt.getDuongDanThanhToan().isBlank());
         if (cungOrderCode) {
-            List<ThanhToan> groupInDb = thanhToanRepository.findByOrderCode(existingOrderCode);
+            List<ThanhToan> groupInDb = thanhToanRepository.findByMaDonPayOS(existingOrderCode);
             if (groupInDb.size() == danhSachThanhToan.size()) {
-                return buildResponseFromGroup(danhSachThanhToan, "PENDING");
+                Optional<PayOSService.PayOSLinkData> remoteOpt =
+                        payOSService.layThongTinLinkThanhToan(existingOrderCode);
+                if (remoteOpt.isPresent()) {
+                    String remoteStatus = remoteOpt.get().getStatus();
+                    if ("PAID".equalsIgnoreCase(remoteStatus)) {
+                        hoanTatThanhToanTheoOrderCode(
+                                existingOrderCode,
+                                remoteOpt.get().getAmountPaid() != null ? remoteOpt.get().getAmountPaid() : remoteOpt.get().getAmount(),
+                                remoteOpt.get().getReference()
+                        );
+                        return buildResponseFromGroup(thanhToanRepository.findByMaDonPayOS(existingOrderCode), "PAID");
+                    }
+                    if ("PENDING".equalsIgnoreCase(remoteStatus)) {
+                        return buildResponseFromGroup(danhSachThanhToan, "PENDING");
+                    }
+                    // Nếu link cũ đã CANCELLED / EXPIRED trên payOS -> tạo link mới bên dưới
+                    log.info("Link payOS cũ orderCode={} có trạng thái {}, sẽ tạo link mới", existingOrderCode, remoteStatus);
+                } else {
+                    // Không liên hệ được payOS để kiểm tra trạng thái -> tái sử dụng link cũ tạm thời
+                    return buildResponseFromGroup(danhSachThanhToan, "PENDING");
+                }
             }
         }
 
@@ -169,7 +192,8 @@ public class ThanhToanServiceImpl implements ThanhToanService {
         }
 
         long firstMaDatPhong = maDatPhongs.get(0);
-        long orderCode = System.currentTimeMillis();
+        long nowMs = System.currentTimeMillis();
+        long orderCode = LAST_ORDER_CODE.updateAndGet(prev -> Math.max(nowMs, prev + 1));
         String description = "STAYWISE " + firstMaDatPhong;
         if (description.length() > 25) {
             description = description.substring(0, 25);
@@ -183,7 +207,7 @@ public class ThanhToanServiceImpl implements ThanhToanService {
         if (minHanThanhToan != null) {
             long candidate = minHanThanhToan.atZone(ZoneId.systemDefault()).toEpochSecond();
             long nowEpoch = now.atZone(ZoneId.systemDefault()).toEpochSecond();
-            if (candidate > nowEpoch + 10) {
+            if (candidate > nowEpoch + 60) {
                 expiredAt = candidate;
             }
         }
@@ -198,13 +222,13 @@ public class ThanhToanServiceImpl implements ThanhToanService {
         );
 
         for (ThanhToan tt : danhSachThanhToan) {
-            tt.setOrderCode(linkData.getOrderCode() != null ? linkData.getOrderCode() : orderCode);
-            tt.setPaymentLinkId(linkData.getPaymentLinkId());
-            tt.setCheckoutUrl(linkData.getCheckoutUrl());
-            tt.setQrCode(linkData.getQrCode());
-            tt.setBankBin(linkData.getBankBin());
-            tt.setAccountNumber(linkData.getAccountNumber());
-            tt.setAccountName(linkData.getAccountName());
+            tt.setMaDonPayOS(linkData.getOrderCode() != null ? linkData.getOrderCode() : orderCode);
+            tt.setMaLinkThanhToan(linkData.getPaymentLinkId());
+            tt.setDuongDanThanhToan(linkData.getCheckoutUrl());
+            tt.setMaQr(linkData.getQrCode());
+            tt.setMaNganHang(linkData.getBankBin());
+            tt.setSoTaiKhoan(linkData.getAccountNumber());
+            tt.setTenChuTaiKhoan(linkData.getAccountName());
             tt.setNoiDungChuyenKhoan(linkData.getDescription() != null ? linkData.getDescription() : description);
             tt.setPhuongThuc("PAYOS_VIETQR");
         }
@@ -240,8 +264,8 @@ public class ThanhToanServiceImpl implements ThanhToanService {
                         HttpStatus.NOT_FOUND, "Không tìm thấy thông tin thanh toán"
                 ));
 
-        List<ThanhToan> group = (tt.getOrderCode() != null)
-                ? thanhToanRepository.findByOrderCode(tt.getOrderCode())
+        List<ThanhToan> group = (tt.getMaDonPayOS() != null)
+                ? thanhToanRepository.findByMaDonPayOS(tt.getMaDonPayOS())
                 : List.of(tt);
 
         String payosStatus = null;
@@ -249,19 +273,19 @@ public class ThanhToanServiceImpl implements ThanhToanService {
                 .anyMatch(item -> item.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_THANH_TOAN);
 
         // Đồng bộ chủ động từ payOS (hữu ích khi test local chưa mở ngrok cho webhook)
-        if (conChoThanhToan && tt.getOrderCode() != null) {
+        if (conChoThanhToan && tt.getMaDonPayOS() != null) {
             Optional<PayOSService.PayOSLinkData> linkOpt =
-                    payOSService.layThongTinLinkThanhToan(tt.getOrderCode());
+                    payOSService.layThongTinLinkThanhToan(tt.getMaDonPayOS());
             if (linkOpt.isPresent()) {
                 PayOSService.PayOSLinkData linkData = linkOpt.get();
                 payosStatus = linkData.getStatus();
                 if ("PAID".equalsIgnoreCase(payosStatus)) {
                     hoanTatThanhToanTheoOrderCode(
-                            tt.getOrderCode(),
+                            tt.getMaDonPayOS(),
                             linkData.getAmountPaid() != null ? linkData.getAmountPaid() : linkData.getAmount(),
                             linkData.getReference()
                     );
-                    group = thanhToanRepository.findByOrderCode(tt.getOrderCode());
+                    group = thanhToanRepository.findByMaDonPayOS(tt.getMaDonPayOS());
                 }
             }
         }
@@ -306,16 +330,19 @@ public class ThanhToanServiceImpl implements ThanhToanService {
 
     @Transactional
     public void hoanTatThanhToanTheoOrderCode(Long orderCode, Long paidAmount, String reference) {
-        List<ThanhToan> danhSach = thanhToanRepository.findByOrderCode(orderCode);
+        List<ThanhToan> danhSach = thanhToanRepository.findByMaDonPayOSForUpdate(orderCode);
         if (danhSach.isEmpty()) {
             // Có thể là request test/ping xác thực webhook từ dashboard payOS (ví dụ orderCode=123)
             log.info("Không tìm thấy đơn thanh toán cho orderCode={} (có thể là test webhook payOS)", orderCode);
             return;
         }
 
-        boolean tatCaDaThanhToan = danhSach.stream()
-                .allMatch(tt -> tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN);
-        if (tatCaDaThanhToan) {
+        boolean tatCaDaXuLy = danhSach.stream().allMatch(tt ->
+                tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN
+                        || tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_HOAN_TIEN
+                        || tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_HOAN_TIEN
+        );
+        if (tatCaDaXuLy) {
             log.info("orderCode={} đã được xử lý thanh toán trước đó (idempotent)", orderCode);
             return;
         }
@@ -339,19 +366,29 @@ public class ThanhToanServiceImpl implements ThanhToanService {
 
         List<DatPhong> donCanCapNhat = new ArrayList<>();
         for (ThanhToan tt : danhSach) {
-            if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN) {
+            if (tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_THANH_TOAN
+                    || tt.getTrangThaiThanhToan() == TrangThaiThanhToan.CHO_HOAN_TIEN
+                    || tt.getTrangThaiThanhToan() == TrangThaiThanhToan.DA_HOAN_TIEN) {
                 continue;
             }
-            tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_THANH_TOAN);
+
+            DatPhong dp = tt.getDatPhong();
             tt.setNgayThanhToan(now);
             tt.setMaGiaoDich(maGiaoDich);
             tt.setPhuongThuc("PAYOS_VIETQR");
 
-            DatPhong dp = tt.getDatPhong();
-            dp.setNgayCapNhat(now);
-            if (dp.getTrangThaiDatPhong() == TrangThaiDatPhong.CHO_XAC_NHAN) {
-                dp.setHanXacNhan(now.plusMinutes(5));
+            if (dp.getTrangThaiDatPhong() == TrangThaiDatPhong.DA_HUY) {
+                // Khách chuyển tiền muộn sau khi đơn đã hủy -> đánh dấu Chờ hoàn tiền
+                tt.setTrangThaiThanhToan(TrangThaiThanhToan.CHO_HOAN_TIEN);
+                log.warn("Nhận thanh toán payOS cho đơn ĐÃ HỦY #{} (orderCode={}), chuyển sang CHO_HOAN_TIEN",
+                        dp.getId(), orderCode);
+            } else {
+                tt.setTrangThaiThanhToan(TrangThaiThanhToan.DA_THANH_TOAN);
+                if (dp.getTrangThaiDatPhong() == TrangThaiDatPhong.CHO_XAC_NHAN) {
+                    dp.setHanXacNhan(now.plusMinutes(5));
+                }
             }
+            dp.setNgayCapNhat(now);
             donCanCapNhat.add(dp);
         }
 
@@ -383,9 +420,9 @@ public class ThanhToanServiceImpl implements ThanhToanService {
                 .orElse(null);
 
         String vietQrUrl = payOSService.buildVietQrUrl(
-                first.getBankBin(),
-                first.getAccountNumber(),
-                first.getAccountName(),
+                first.getMaNganHang(),
+                first.getSoTaiKhoan(),
+                first.getTenChuTaiKhoan(),
                 totalAmount,
                 first.getNoiDungChuyenKhoan()
         );
@@ -400,14 +437,14 @@ public class ThanhToanServiceImpl implements ThanhToanService {
         return PayOSPaymentResponse.builder()
                 .maDatPhong(firstDp.getId())
                 .maDatPhongs(maDatPhongs)
-                .orderCode(first.getOrderCode())
-                .paymentLinkId(first.getPaymentLinkId())
-                .checkoutUrl(first.getCheckoutUrl())
-                .qrCode(first.getQrCode())
+                .orderCode(first.getMaDonPayOS())
+                .paymentLinkId(first.getMaLinkThanhToan())
+                .checkoutUrl(first.getDuongDanThanhToan())
+                .qrCode(first.getMaQr())
                 .vietQrUrl(vietQrUrl)
-                .bankBin(first.getBankBin())
-                .accountNumber(first.getAccountNumber())
-                .accountName(first.getAccountName())
+                .bankBin(first.getMaNganHang())
+                .accountNumber(first.getSoTaiKhoan())
+                .accountName(first.getTenChuTaiKhoan())
                 .description(first.getNoiDungChuyenKhoan())
                 .amount(totalAmount)
                 .payosStatus(status)

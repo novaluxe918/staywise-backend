@@ -5,9 +5,11 @@ import com.hoainhi.staywise.dtos.HomeStayDTO;
 import com.hoainhi.staywise.entities.*;
 import com.hoainhi.staywise.enums.*;
 import com.hoainhi.staywise.reponsitories.*;
+import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -210,7 +212,8 @@ public class HomeStayHelper {
 
 
     public HomeStay taoMoiHomeStay(HomeStayDTO dto, NguoiDung chuHomeStay) {
-        Set<ConstraintViolation<HomeStayDTO>> violations = validator.validate(dto);
+        Set<ConstraintViolation<HomeStayDTO>> violations =
+                validator.validate(dto, Default.class, ThemMoi.class);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }

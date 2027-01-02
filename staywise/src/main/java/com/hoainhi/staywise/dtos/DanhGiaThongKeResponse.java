@@ -1,4 +1,3 @@
-
 package com.hoainhi.staywise.dtos;
 
 import lombok.AllArgsConstructor;
@@ -21,7 +20,4 @@ public class DanhGiaThongKeResponse {
     private long soDanhGia3Sao;
     private long soDanhGia2Sao;
     private long soDanhGia1Sao;
-
-    private long daPhanHoi;
-    private long chuaPhanHoi;
 }

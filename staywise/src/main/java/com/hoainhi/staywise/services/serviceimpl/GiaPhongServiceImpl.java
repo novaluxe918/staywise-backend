@@ -14,7 +14,9 @@ import com.hoainhi.staywise.services.GiaPhongService;
 import com.hoainhi.staywise.validations.CapNhat;
 import com.hoainhi.staywise.validations.ThemMoi;
 import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -58,11 +60,14 @@ public class GiaPhongServiceImpl implements GiaPhongService {
 
         Set<ConstraintViolation<GiaPhongDTO>> violations =
                 themMoi
-                        ? validator.validate(giaPhongDTO, ThemMoi.class)
-                        : validator.validate(giaPhongDTO, CapNhat.class);
+                        ? validator.validate(giaPhongDTO, Default.class, ThemMoi.class)
+                        : validator.validate(giaPhongDTO, Default.class, CapNhat.class);
 
         if (!violations.isEmpty()) {
-            return violations.iterator().next().getMessage();
+            String message = violations.stream()
+                    .map(ConstraintViolation::getMessage)
+                    .collect(Collectors.joining(", "));
+            throw new ConstraintViolationException(message, violations);
         }
 
         GiaPhong giaPhong;

@@ -19,7 +19,7 @@ public class PhongDTO {
 
     private Long maHomeStay;
 
-    @NotBlank(message = "Ten phong khong duoc de trong", groups = {ThemMoi.class})
+    @NotBlank(message = "Tên phòng không được để trống", groups = {ThemMoi.class})
     private String tenPhong;
 
     private String moTa;

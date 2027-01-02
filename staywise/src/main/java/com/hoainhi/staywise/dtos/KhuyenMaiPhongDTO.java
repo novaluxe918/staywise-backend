@@ -5,6 +5,7 @@ import com.hoainhi.staywise.enums.TrangThaiKhuyenMai;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -21,6 +22,7 @@ public class KhuyenMaiPhongDTO {
     private String tenPhong;
 
     @NotBlank(message = "Tên chương trình không được để trống")
+    @Size(max = 150, message = "Tên chương trình không được vượt quá 150 ký tự")
     private String tenKhuyenMai;
 
     @NotNull(message = "Vui lòng chọn loại giảm")

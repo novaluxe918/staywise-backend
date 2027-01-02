@@ -7,5 +7,7 @@ public record DangNhapResponse(
         String email,
         String vaiTro,
         String hoTen,
-        String anhDaiDien
+        String anhDaiDien,
+        String trangThaiXacMinh,
+        String lyDoTuChoiXacMinh
 ) {}

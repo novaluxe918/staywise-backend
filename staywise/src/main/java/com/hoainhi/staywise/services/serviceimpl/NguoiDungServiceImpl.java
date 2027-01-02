@@ -332,7 +332,7 @@ public class NguoiDungServiceImpl implements NguoiDungService {
         HoSoChuHomeStayResponseDTO response = new HoSoChuHomeStayResponseDTO();
 
         if (hoSo == null) {
-            response.setTrangThaiXacMinh(TrangThaiXacMinh.CHO_XAC_MINH);
+            response.setTrangThaiXacMinh(TrangThaiXacMinh.CHUA_XAC_MINH);
             return response;
         }
 

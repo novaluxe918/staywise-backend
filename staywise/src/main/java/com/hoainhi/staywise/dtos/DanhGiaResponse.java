@@ -1,5 +1,6 @@
 package com.hoainhi.staywise.dtos;
 
+import com.hoainhi.staywise.enums.TrangThaiDanhGia;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,12 +20,15 @@ public class DanhGiaResponse {
     private String anhDaiDien;
 
     private Long maHomeStay;
+    private String tenHomeStay;
+
+    private Long maDatPhong;
+    private String tenPhong;
 
     private int soSao;
     private String noiDung;
 
     private LocalDateTime ngayDanhGia;
 
-    private String phanHoi;
-    private LocalDateTime ngayPhanHoi;
+    private TrangThaiDanhGia trangThaiDanhGia;
 }
